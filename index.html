@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZP6xc3GXpm2M+f5PkEEAv6ST1J66cnIsNtpGCh2M3CM=' 'sha256-sgjVgYxt3aT8n5krqAnjY6CWTZga11jhb+KqZZq8EmI=' 'sha256-9w5fzIUuIyzu59YFI8+LpyKIUCpJGxKC5nJrpLyAzHY=' 'sha256-TL8rXb7vDIXgojtBFemg1K8v73CYf4ewtqv7lbzS5hI=' 'sha256-jSJs8/CWQo4MqZImj3xTbUE/0OaQXkCPKKb7jND6Y7w='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://texttospeech.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZP6xc3GXpm2M+f5PkEEAv6ST1J66cnIsNtpGCh2M3CM=' 'sha256-sgjVgYxt3aT8n5krqAnjY6CWTZga11jhb+KqZZq8EmI=' 'sha256-9w5fzIUuIyzu59YFI8+LpyKIUCpJGxKC5nJrpLyAzHY=' 'sha256-TL8rXb7vDIXgojtBFemg1K8v73CYf4ewtqv7lbzS5hI=' 'sha256-iAfWiKIOjZ3wp0icErEX7iT5wbycsDe15bmT7efLhKE='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://texttospeech.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vachak Reader</title>
@@ -2457,7 +2457,7 @@ var VX = (function () {
     var skip = W.story.concat(W.play, W.langHi, W.langEn, W.langBn, W.short, W.long, ['कोई', 'एक', 'koi', 'ek', 'tell', 'me', 'the', 'की', 'का', 'के', 'और', 'sunao', 'में']);
     all.forEach(function (b) {
       var tt = norm(b.title + ' ' + (b.sub || '')).split(' '), sc = 0;
-      (words || []).forEach(function (w) { if (w.length >= 3 && skip.indexOf(w) < 0 && tt.indexOf(w) >= 0) sc++; });
+      (words || []).forEach(function (w) { if (w.length >= 3 && skip.indexOf(w) < 0 && tt.some(function (x) { return x === w || (w.length >= 4 && x.length >= 4 && lev(x, w) <= 1); })) sc++; });
       if (sc > bs) { bs = sc; best = b; }
     });
     if (best) return best;

@@ -2440,7 +2440,7 @@ var VX = (function () {
     var skip = W.story.concat(W.play, W.langHi, W.langEn, W.langBn, W.short, W.long, ['कोई', 'एक', 'koi', 'ek', 'tell', 'me', 'the', 'की', 'का', 'के', 'और', 'sunao', 'में']);
     all.forEach(function (b) {
       var tt = norm(b.title + ' ' + (b.sub || '')).split(' '), sc = 0;
-      (words || []).forEach(function (w) { if (w.length >= 3 && skip.indexOf(w) < 0 && tt.indexOf(w) >= 0) sc++; });
+      (words || []).forEach(function (w) { if (w.length >= 3 && skip.indexOf(w) < 0 && tt.some(function (x) { return x === w || (w.length >= 4 && x.length >= 4 && lev(x, w) <= 1); })) sc++; });
       if (sc > bs) { bs = sc; best = b; }
     });
     if (best) return best;
