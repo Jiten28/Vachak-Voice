@@ -468,6 +468,17 @@ html, body { overscroll-behavior: none; }
 .mic.on::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #c0392b; animation: micpulse 1.2s ease-out infinite; }
 @keyframes micpulse { from { opacity: .9; transform: scale(.95); } to { opacity: 0; transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .mic.on::after { animation: none; } }
+@media (max-width: 700px) {
+  .mic { width: 52px; height: 52px; }
+  .mic svg { width: 24px; height: 24px; }
+  :root[data-player="compact"] .mic { width: 46px; height: 46px; margin-right: 4px; }
+  .vx { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); padding: 14px 44px 14px 14px; }
+  .vx-state { font-size: 1.2rem; }
+  .vx-heard { font-size: 1.05rem; }
+}
+@media (max-width: 380px) {
+  :root[data-player="compact"] #prevU, :root[data-player="compact"] #nextU { display: none; }
+}
 .vx { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); background: var(--panel); color: var(--ink); border: 2px solid var(--accent-fg); border-radius: 18px; padding: 16px 48px 16px 18px; box-shadow: var(--shadow); z-index: 60; display: grid; gap: 10px; }
 .vx-state { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
 .vx-heard { font-family: var(--f-read); font-size: 1.15rem; color: var(--ink-2, var(--ink)); line-height: 1.45; }

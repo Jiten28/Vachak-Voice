@@ -32,6 +32,14 @@ Optional: `node scripts/fetch-voices.mjs` downloads the natural Piper voices; wi
 | फिर से · आगे · पीछे · रुको · चलो | Repeat, next, previous, pause, resume |
 | यह लाइन याद रखो | Bookmarks the current line |
 | कल कहाँ रुका था | Resumes from the last place you listened |
+| हिंदी कहानी सुनाओ · play English story · बांग्ला कहानी | A story in that language, whatever the app language is |
+| छोटी कहानी · रात की लंबी कहानी · short story | A short or a long story |
+| अगला अध्याय · पिछला अध्याय · next page | Next or previous chapter or page |
+| कौन सा श्लोक चल रहा है · what is playing | Says where you are, e.g. “गीता, अध्याय 2, श्लोक 47” |
+| आज का श्लोक · verse of the day | Plays the sloka of the day |
+| 15 मिनट का टाइमर · timer 30 minutes · टाइमर बंद | Sleep timer |
+| अक्षर बड़े करो · smaller text | Text size |
+| अंग्रेज़ी में बात करो · speak in Hindi | Switches the app language |
 | मदद | Speaks the list of commands |
 
 ## Two ways to talk, two languages
@@ -47,7 +55,7 @@ Open the browser console: `vachakVoice.run('गीता अध्याय द�
 
 ## Limitations
 
-- Voice commands need Chrome or Edge (desktop or Android) and an internet connection. Firefox has no speech recognition. Safari on iPhone and Mac is unreliable. Reading, the library and the backup buttons work in every browser, offline.
+- Voice commands need a browser with speech recognition (Chrome, Edge, Samsung Internet on Android; Chrome or Edge on a computer) and an internet connection. If the mic fails, the panel shows the browser's error code in brackets. Firefox has no speech recognition. Safari on iPhone and Mac is unreliable. Reading, the library and the backup buttons work in every browser, offline.
 - Hands-free on Android Chrome restarts the mic often and may beep. It works best on a laptop, or on a phone that is charging.
 - Hindi spoken replies need a Hindi voice on the device (Chrome on desktop and Android usually has one). Without one, choose English as the app language.
 - Commands are rule-based, so unusual phrasings are not understood until they are added to the word lists in `src/voice.js`.

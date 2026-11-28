@@ -499,6 +499,17 @@ html, body { overscroll-behavior: none; }
 .mic.on::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #c0392b; animation: micpulse 1.2s ease-out infinite; }
 @keyframes micpulse { from { opacity: .9; transform: scale(.95); } to { opacity: 0; transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .mic.on::after { animation: none; } }
+@media (max-width: 700px) {
+  .mic { width: 52px; height: 52px; }
+  .mic svg { width: 24px; height: 24px; }
+  :root[data-player="compact"] .mic { width: 46px; height: 46px; margin-right: 4px; }
+  .vx { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); padding: 14px 44px 14px 14px; }
+  .vx-state { font-size: 1.2rem; }
+  .vx-heard { font-size: 1.05rem; }
+}
+@media (max-width: 380px) {
+  :root[data-player="compact"] #prevU, :root[data-player="compact"] #nextU { display: none; }
+}
 .vx { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); background: var(--panel); color: var(--ink); border: 2px solid var(--accent-fg); border-radius: 18px; padding: 16px 48px 16px 18px; box-shadow: var(--shadow); z-index: 60; display: grid; gap: 10px; }
 .vx-state { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
 .vx-heard { font-family: var(--f-read); font-size: 1.15rem; color: var(--ink-2, var(--ink)); line-height: 1.45; }
@@ -2158,6 +2169,8 @@ async function gotoVerse(ch, no) {
    rule-based matching below, so there is no AI model, no token cost and no usage limit. */
 var VX = (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var userStop = false;
   var vx = { box: $('#vx'), state: $('#vxState'), heard: $('#vxHeard'), chips: $('#vxChips'), close: $('#vxClose'), mic: $('#micBtn') };
   function EN() { return S.appLang === 'en'; }
   function L(hi, en) { return EN() ? en : hi; }
@@ -2243,6 +2256,19 @@ var VX = (function () {
     prev: ['पीछे', 'पिछला', 'पिछली', 'पिछले', 'प्रीवियस', 'बैक', 'previous', 'back', 'go back', 'peeche', 'piche', 'pichla', 'pichhla'],
     pause: ['रुको', 'रुकिए', 'रुक', 'रुक जाओ', 'बंद', 'ठहरो', 'रोको', 'स्टॉप', 'स्टाप', 'स्टोप', 'पॉज', 'पोज', 'stop', 'pause', 'paws', 'hold on', 'wait', 'ruko', 'rukiye', 'band'],
     play: ['चलो', 'चलाओ', 'चलाइए', 'शुरू', 'सुनाओ', 'सुनाइए', 'पढो', 'पढ़िए', 'लगाओ', 'जारी', 'प्ले', 'रिज्यूम', 'स्टार्ट', 'कंटिन्यू', 'play', 'resume', 'start', 'continue', 'go on', 'chalo', 'shuru', 'suru', 'sunao', 'padho', 'jari'],
+    langHi: ['हिंदी', 'हिन्दी', 'hindi'],
+    langEn: ['इंग्लिश', 'अंग्रेजी', 'अंग्रेज़ी', 'english', 'inglish'],
+    langBn: ['बांग्ला', 'बंगाली', 'बंगला', 'bangla', 'bengali', 'bangali'],
+    langCue: ['में बात', 'में बोलो', 'में बोलिए', 'में जवाब', 'भाषा', 'speak in', 'talk in', 'switch to', 'reply in', 'language', 'लैंग्वेज'],
+    short: ['छोटी', 'छोटा', 'छोटे', 'short', 'quick', 'small', 'शॉर्ट'],
+    long: ['लंबी', 'लम्बी', 'बड़ी', 'long', 'night', 'bedtime', 'रात', 'सोते', 'सोने'],
+    timer: ['टाइमर', 'timer', 'मिनट', 'minute', 'minutes', 'min'],
+    what: ['क्या चल रहा', 'कौन सा श्लोक', 'कौनसा श्लोक', 'कौन सा अध्याय', 'कहां हूं', 'कहां पर हूं', 'क्या पढ़ रहे', 'what is playing', 'whats playing', 'what s playing', 'where am i', 'which verse', 'which chapter', 'which page'],
+    sotd: ['आज का श्लोक', 'आज का शलोक', 'sloka of the day', 'shloka of the day', 'verse of the day', 'today s verse', 'todays verse', 'today s shlok'],
+    nextPage: ['अगला अध्याय', 'अगले अध्याय', 'अगला पेज', 'अगला पन्ना', 'अगले पेज', 'next chapter', 'next page', 'नेक्स्ट चैप्टर', 'नेक्स्ट पेज'],
+    prevPage: ['पिछला अध्याय', 'पिछले अध्याय', 'पिछला पेज', 'पिछला पन्ना', 'पिछले पेज', 'previous chapter', 'previous page', 'last chapter', 'प्रीवियस चैप्टर'],
+    bigger: ['अक्षर बड', 'बडे अक्षर', 'बडा अक्षर', 'बडा करो', 'बडे करो', 'टेक्स्ट बडा', 'bigger', 'larger', 'zoom in', 'increase text', 'text size up'],
+    smaller: ['अक्षर छोट', 'छोटे अक्षर', 'छोटा अक्षर', 'छोटा करो', 'छोटे करो', 'टेक्स्ट छोटा', 'smaller', 'zoom out', 'decrease text', 'text size down'],
     yes: ['हां', 'हा', 'जी', 'जी हां', 'ठीक', 'सही', 'बिल्कुल', 'हम्म', 'यस', 'ओके', 'haan', 'han', 'ha', 'yes', 'yeah', 'yep', 'ji', 'ok', 'okay', 'correct', 'right', 'sure'],
     no: ['ना', 'नहीं', 'नही', 'मत', 'गलत', 'नो', 'no', 'nahi', 'nahin', 'nope', 'wrong', 'galat', 'cancel']
   };
@@ -2286,11 +2312,21 @@ var VX = (function () {
       if (has(c, 'yes')) return { type: 'yes' };
     }
     if (has(c, 'sleep')) return { type: 'sleep' };
+    var lang = has(c, 'langHi') ? 'hi' : has(c, 'langEn') ? 'en' : has(c, 'langBn') ? 'bn' : null;
+    if (lang && lang !== 'bn' && has(c, 'langCue') && !has(c, 'story')) return { type: 'applang', lang: lang };
     if (has(c, 'resume')) return { type: 'resume' };
     if (has(c, 'bookmark')) return { type: 'bookmark' };
     if (has(c, 'help')) return { type: 'help' };
+    if (has(c, 'timer') && (has(c, 'timer') && (c.n.some(function (x) { return x !== null; }) || has(c, 'pause') || has(c, 'no')))) {
+      var mins = null; c.n.forEach(function (x) { if (x !== null && mins === null) mins = x; });
+      return { type: 'timer', mins: mins === null ? 0 : mins };
+    }
+    if (has(c, 'what')) return { type: 'what' };
+    if (has(c, 'sotd')) return { type: 'sotd' };
+    if (has(c, 'nextPage')) return { type: 'nextPage' };
+    if (has(c, 'prevPage')) return { type: 'prevPage' };
     var gn = gitaNumbers(c);
-    if (has(c, 'gita')) return { type: 'gita', ch: gn.ch, sl: gn.sl };
+    if (has(c, 'gita')) return { type: 'gita', ch: gn.ch, sl: gn.sl, lang: lang };
     if ((gn.hadCh && gn.ch !== null) || (gn.hadSl && gn.sl !== null)) {          /* "अध्याय 2 श्लोक 47" without saying Gita */
       if (!gn.hadCh && DOC && DOC.kind === 'gita') return { type: 'gita', ch: P.page, sl: gn.sl };
       return { type: 'gita', ch: gn.ch, sl: gn.sl };
@@ -2298,7 +2334,9 @@ var VX = (function () {
     if (has(c, 'chalisa')) return { type: 'book', id: 'hi-hanuman-chalisa' };
     if (has(c, 'aarti')) return { type: 'book', id: 'hi-aarti-sangrah' };
     if (has(c, 'mantra')) return { type: 'book', id: 'sa-mantra-stuti' };
-    if (has(c, 'story')) return { type: 'story', words: t };
+    if (has(c, 'story')) return { type: 'story', words: t, lang: lang, len: has(c, 'short') ? 'short' : has(c, 'long') ? 'long' : null };
+    if (has(c, 'bigger')) return { type: 'font', dir: 1 };
+    if (has(c, 'smaller')) return { type: 'font', dir: -1 };
     if (has(c, 'slow')) return { type: 'slow' };
     if (has(c, 'fast')) return { type: 'fast' };
     if (has(c, 'repeat')) return { type: 'repeat' };
@@ -2397,18 +2435,26 @@ var VX = (function () {
   function restartHere() { if (!DOC) return; var i = P.idx; P.token++; P.playing = false; stopAudio(); P.idx = i; markCurrent(); play(); }
   function closeAll() { try { closePop(); } catch (e) {} closePanel(); closeRail(); }
   function resumeIf(was) { if (was && DOC && !P.playing) play(); }
-  function pickStory(words) {
+  function pickStory(words, lang, len) {
     var all = (window.STORIES || []).filter(function (b) { return (b.cat || 'story') === 'story'; }), best = null, bs = 0;
-    var skip = W.story.concat(W.play, ['कोई', 'एक', 'koi', 'ek', 'tell', 'me', 'the', 'की', 'का', 'के', 'और', 'sunao']);
+    var skip = W.story.concat(W.play, W.langHi, W.langEn, W.langBn, W.short, W.long, ['कोई', 'एक', 'koi', 'ek', 'tell', 'me', 'the', 'की', 'का', 'के', 'और', 'sunao', 'में']);
     all.forEach(function (b) {
       var tt = norm(b.title + ' ' + (b.sub || '')).split(' '), sc = 0;
       (words || []).forEach(function (w) { if (w.length >= 3 && skip.indexOf(w) < 0 && tt.indexOf(w) >= 0) sc++; });
       if (sc > bs) { bs = sc; best = b; }
     });
     if (best) return best;
-    var pref = all.filter(function (b) { return b.lang === (EN() ? 'en' : 'hi'); });
-    return pref[Math.floor(Math.random() * pref.length)] || all[0];
+    var pool = all.filter(function (b) { return b.lang === (lang || (EN() ? 'en' : 'hi')); });
+    if (!pool.length) return null;
+    if (len) {
+      pool = pool.slice().sort(function (x, y) { return (x.w || 0) - (y.w || 0); });
+      var third = Math.max(1, Math.ceil(pool.length / 3));
+      pool = len === 'short' ? pool.slice(0, third) : pool.slice(-third);
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
   }
+  var LNAMES = { hi: ['हिन्दी', 'Hindi'], en: ['अंग्रेज़ी', 'English'], bn: ['बांग्ला', 'Bengali'], sa: ['संस्कृत', 'Sanskrit'] };
+  function lname(code) { var n = LNAMES[code] || [code, code]; return EN() ? n[1] : n[0]; }
 
   async function run(cmd, fromTap) {
     if (!cmd) return;
@@ -2421,6 +2467,7 @@ var VX = (function () {
       case 'sleep': setHands(false); return;
       case 'gita': {
         var G = window.GITA;
+        if (cmd.lang && cmd.lang !== 'sa') { show(L('गीता अभी संस्कृत में है', 'The Gita is in Sanskrit for now'), L(lname(cmd.lang) + ' अर्थ जल्द आएगा', lname(cmd.lang) + ' meaning is coming soon'), null, 3000); await say(L('गीता अभी संस्कृत में है।', 'The Gita is in Sanskrit for now.')); }
         if (cmd.ch === null || cmd.ch === undefined) {
           show(L('भगवद् गीता', 'Bhagavad Gita'), '', null, 2500); await say(L('भगवद् गीता', 'Bhagavad Gita')); closeAll(); await openGita(); play(); return;
         }
@@ -2454,7 +2501,8 @@ var VX = (function () {
         closeAll(); await openBook(b.id, 1); play(); return;
       }
       case 'story': {
-        var st = pickStory(cmd.words); if (!st) return;
+        var st = pickStory(cmd.words, cmd.lang, cmd.len);
+        if (!st) { show(L(lname(cmd.lang) + ' में अभी कोई कहानी नहीं है', 'No ' + lname(cmd.lang) + ' stories yet'), L('हिन्दी, अंग्रेज़ी और बांग्ला कहानियाँ हैं', 'There are Hindi, English and Bengali stories'), CHIPS(), 8000); await say(L(lname(cmd.lang) + ' में अभी कोई कहानी नहीं है।', 'There are no ' + lname(cmd.lang) + ' stories yet.')); return; }
         show(L('कहानी: ', 'Story: ') + st.title, '', null, 3500);
         await say([[L('कहानी,', 'Story,'), EN() ? 'en' : 'hi'], [st.title, st.lang === 'en' ? 'en' : 'hi']]);
         closeAll(); await openBook(st.id, 1); play(); return;
@@ -2469,6 +2517,28 @@ var VX = (function () {
         if (!DOC || !P.model || DOC.kind === 'text') { show(L('पहले कुछ खोलिए', 'Open something first'), '', CHIPS(), 7000); await say(L('पहले कुछ पढ़ना शुरू कीजिए।', 'Please start reading something first.')); return; }
         if (findSaved(0, P.page, P.idx) < 0) toggleSaved(0);
         show(L('यह पंक्ति याद रख ली', 'Bookmarked this line'), '', null, 2500); await say(L('यह पंक्ति याद रख ली।', 'Bookmarked.')); resumeIf(was); return;
+      }
+      case 'applang': {
+        S.appLang = cmd.lang; store.set('appLang', S.appLang); applyUiLang();
+        if (mode === 'hands') { stopHands(); startHands(); }
+        show(L('अब मैं हिन्दी में बोलूँगा', 'I will speak English now'), '', null, 3000); await say(L('ठीक है, अब मैं हिन्दी में बोलूँगा।', 'Okay, I will speak English now.')); resumeIf(was); return;
+      }
+      case 'sotd': {
+        var sd = slokaOfDay();
+        show(L('आज का श्लोक', 'Sloka of the day') + ' · ' + sd[0].n + '.' + sd[1][0], '', null, 3000);
+        await say(L('आज का श्लोक: अध्याय ' + sd[0].n + ', श्लोक ' + sd[1][0], 'Sloka of the day: chapter ' + sd[0].n + ', verse ' + sd[1][0]));
+        await gotoVerse(sd[0].n, sd[1][0]); return;
+      }
+      case 'timer': {
+        setSleep(cmd.mins ? String(cmd.mins) : '0');
+        if (cmd.mins) { show(L(cmd.mins + ' मिनट बाद पढ़ना बंद होगा', 'Reading stops in ' + cmd.mins + ' minutes'), '', null, 3000); await say(L(cmd.mins + ' मिनट बाद पढ़ना बंद हो जाएगा।', 'Reading will stop in ' + cmd.mins + ' minutes.')); }
+        else { show(L('टाइमर बंद', 'Timer off'), '', null, 2500); await say(L('टाइमर बंद।', 'Timer off.')); }
+        resumeIf(was); return;
+      }
+      case 'font': {
+        S.font = Math.max(1, Math.min(2.4, +(S.font + cmd.dir * 0.2).toFixed(2))); save('font'); applyFont();
+        show(cmd.dir > 0 ? L('अक्षर बड़े किए', 'Bigger text') : L('अक्षर छोटे किए', 'Smaller text'), '', null, 2000);
+        await say(cmd.dir > 0 ? L('अक्षर बड़े कर दिए।', 'Text is bigger.') : L('अक्षर छोटे कर दिए।', 'Text is smaller.')); resumeIf(was); return;
       }
       case 'help': {
         var hf = mode === 'hands';
@@ -2487,6 +2557,18 @@ var VX = (function () {
       case 'prev': show(L('पीछे', 'Back'), '', null, 1500); step(-1); setTimeout(function () { if (!P.playing) play(); }, 150); return;
       case 'pause': pause(); show(L('रुक गया', 'Paused'), mode === 'hands' ? L('“वाचक, चलो” बोलकर फिर शुरू करें', 'Say “Vachak, play” to continue') : '', null, 3000); return;
       case 'play': show(L('चल रहा है', 'Playing'), '', null, 1500); play(); return;
+      case 'nextPage': case 'prevPage': {
+        var np = P.page + (cmd.type === 'nextPage' ? 1 : -1), tot = DOC.pages || 0;
+        if (np < 1 || (tot && np > tot)) { show(L('यहाँ से आगे-पीछे कुछ नहीं', 'There is nothing further'), '', null, 2500); await say(L('यह आख़िरी है।', 'That is the end.')); resumeIf(was); return; }
+        var isG = DOC.kind === 'gita';
+        show((isG ? L('अध्याय ', 'Chapter ') : L('पेज ', 'Page ')) + np, '', null, 2000); await say((isG ? L('अध्याय ', 'Chapter ') : L('पेज ', 'Page ')) + np);
+        await jump(np, 0, true); return;
+      }
+      case 'what': {
+        var where = DOC.kind === 'gita' ? (function () { var u = P.model && P.model.units && P.model.units[P.idx]; var vn = u && (u.no || u.v || u.n); return L('गीता, अध्याय ' + P.page + (vn ? ', श्लोक ' + vn : ''), 'Gita, chapter ' + P.page + (vn ? ', verse ' + vn : '')); })()
+          : (el.nowTitle.textContent + ', ' + L('पेज ', 'page ') + P.page);
+        show(where, el.nowSub.textContent, null, 4000); await say(DOC.kind === 'gita' ? where : [[el.nowTitle.textContent, /[\u0900-\u097F]/.test(el.nowTitle.textContent) ? 'hi' : 'en'], [L('पेज ', 'page ') + P.page, EN() ? 'en' : 'hi']]); resumeIf(was); return;
+      }
     }
   }
 
@@ -2518,10 +2600,12 @@ var VX = (function () {
 
   /* ---- tap mode: one command per press ---- */
   function stopOnce() { clearTimeout(safetyT); killRec(); mode = 'off'; setMic(false); }
+  function errNote(code) { return ' (' + code + ')'; }
   function listenOnce(isFollowUp) {
     if (!SR) return noSR();
-    if (mode === 'once' && !isFollowUp) { stopOnce(); hide(); return; }
-    if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); }
+    if (mode === 'once' && !isFollowUp) { userStop = true; stopOnce(); hide(); return; }
+    userStop = false;
+    if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); try { stopAudio(); } catch (e) {} }
     stopSpeech();
     killRec(); rec = makeRec(false); mode = 'once'; gotResult = false;
     show(isFollowUp ? L('हाँ या ना बोलिए…', 'Say yes or no…') : L('बोलिए…', 'Listening…'), isFollowUp ? '' : L('“गीता अध्याय दो श्लोक सैंतालीस”', '“Gita chapter 2 verse 47”'), null);
@@ -2533,15 +2617,15 @@ var VX = (function () {
     };
     rec.onerror = function (e) {
       var err = e.error; gotResult = true; stopOnce();
-      if (err === 'aborted') return;
+      if (err === 'aborted') { if (!userStop) show(L('माइक बीच में बंद हो गया', 'The mic was interrupted'), L('माइक फिर से दबाइए। फ़ोन पर कोई और ऐप माइक इस्तेमाल न कर रहा हो।', 'Press the mic again. Make sure no other app is using the mic.') + errNote(err), CHIPS(), 10000); return; }
       if (err === 'no-speech') failed('');
       else if (err === 'not-allowed' || err === 'service-not-allowed') permissionMsg();
       else if (err === 'audio-capture') show(L('माइक नहीं मिला', 'No microphone found'), L('माइक्रोफ़ोन जोड़िए, या नीचे से चुनिए।', 'Connect a microphone, or pick one below.'), CHIPS());
       else if (err === 'network') { show(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए', 'Voice commands need internet'), L('पढ़ना बिना इंटरनेट चलता है। तब तक नीचे से चुनिए।', 'Reading works offline. Meanwhile, pick one below.'), CHIPS()); say(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए।', 'Voice commands need internet.')); }
-      else failed('');
+      else { show(L('माइक शुरू नहीं हो पाया', 'Could not start the mic'), L('फिर से दबाइए, या नीचे से चुनिए।', 'Press it again, or pick one below.') + errNote(err), CHIPS(), 12000); }
     };
     rec.onend = function () { var g = gotResult; stopOnce(); if (!g) failed(''); };
-    try { rec.start(); setMic(true); } catch (e) { stopOnce(); return; }
+    try { rec.start(); setMic(true); } catch (e) { stopOnce(); show(L('माइक शुरू नहीं हो पाया', 'Could not start the mic'), L('पेज को रीफ़्रेश करके फिर दबाइए।', 'Refresh the page and press the mic again.') + errNote(e.name || 'start'), CHIPS(), 12000); return; }
     safetyT = setTimeout(function () { if (rec) { try { rec.stop(); } catch (e) {} } }, 8000);
   }
 
@@ -2606,13 +2690,14 @@ var VX = (function () {
   function setHands(on) {
     S.handsFree = !!on; store.set('handsFree', S.handsFree);
     var cb = document.getElementById('vxHands'); if (cb) cb.checked = S.handsFree;
+    if (on && IOS) toast(L('हैंड्स-फ़्री iPhone पर ठीक से नहीं चलता। माइक बटन इस्तेमाल करें।', 'Hands-free is unreliable on iPhone. Use the mic button there.'), 6000);
     if (on) { startHands(); show(L('हैंड्स-फ़्री चालू', 'Hands-free is on'), L('“वाचक” बोलिए, फिर आदेश। जैसे: “वाचक, धीरे पढ़ो”', 'Say “Vachak”, then the command. e.g. “Vachak, read slowly”'), null, 6000); say(L('हैंड्स-फ़्री चालू है। वाचक बोलिए।', 'Hands-free is on. Say Vachak.')); }
     else { stopHands(); show(L('हैंड्स-फ़्री बंद', 'Hands-free is off'), L('बोलने के लिए माइक दबाइए', 'Press the mic to speak'), null, 4000); }
   }
   function followUp() { if (mode === 'hands') { awaiting = true; setMic(true); clearTimeout(awaitT); awaitT = setTimeout(function () { if (awaiting) { clearAwaiting(); pending = null; hide(); } }, 9000); } else listenOnce(true); }
 
   function micPress() {
-    unlockAudio();
+    if (IOS) unlockAudio();                      /* only iPhone needs this; on Android it can steal the mic */
     if (S.handsFree) { if (mode !== 'hands') startHands(); if (awaiting) { clearAwaiting(); hide(); var was = wasPlaying; wasPlaying = false; resumeIf(was); } else enterAwaiting(true); return; }
     listenOnce(false);
   }
