@@ -46,7 +46,7 @@ Optional: `node scripts/fetch-voices.mjs` downloads the natural Piper voices; wi
 
 - **Tap mode (default):** press the mic, say one command. Pressing the mic already pauses the reading.
 - **Hands-free (Settings → हैंड्स-फ़्री):** the mic stays on but acts only after the wake word **“वाचक / Vachak”**: “वाचक, धीरे पढ़ो”, “Vachak, stop”, or just “वाचक” and then the command. Reading pauses the moment “Vachak” is heard. Everything else (TV, conversation, the app's own reading) is ignored. “वाचक, सुनना बंद करो” turns it off. A green ring on the mic shows it is listening.
-- **App language (Settings → ऐप की भाषा):** हिन्दी or English. It sets the reply language, the button labels and the speech recogniser (hi-IN or en-IN). Commands work in both languages either way, and book text always stays in its own language (an English reply still reads “हनुमान चालीसा” in Hindi).
+- **App language (Settings → ऐप की भाषा):** हिन्दी or English. It sets the reply language and the button labels. Listening always uses the Hindi recogniser (hi-IN), which understands Hindi, English and mixed speech; after a miss, the next try uses the English recogniser (en-IN). So commands work in both languages in either mode, and book text always stays in its own language (an English reply still reads “हनुमान चालीसा” in Hindi).
 - English commands said to the Hindi recogniser come back in Devanagari (“stop” → “स्टॉप”, “read slowly” → “रीड स्लोली”), so those spellings are understood too.
 
 ## Testing without a microphone

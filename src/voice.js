@@ -81,33 +81,33 @@ var VX = (function () {
     chalisa: ['हनुमान', 'चालीसा', 'चालिसा', 'hanuman', 'chalisa', 'chaalisa'],
     aarti: ['आरती', 'आरति', 'aarti', 'arti', 'aarati', 'arati', 'aarathi'],
     mantra: ['मंत्र', 'मन्त्र', 'स्तुति', 'mantra', 'mantras', 'stuti', 'मंत्रा'],
-    story: ['कहानी', 'कहानियां', 'कथा', 'किस्सा', 'स्टोरी', 'kahani', 'kahaani', 'story', 'stories', 'katha'],
+    story: ['स्टोरीज', 'स्टोरीज़', 'टेल मी', 'कहानी', 'कहानियां', 'कथा', 'किस्सा', 'स्टोरी', 'kahani', 'kahaani', 'story', 'stories', 'katha'],
     ch: ['अध्याय', 'अध्यय', 'अधयाय', 'अध्याए', 'चैप्टर', 'चेप्टर', 'adhyay', 'adhyaya', 'adhyaay', 'adhyae', 'adhya', 'chapter'],
     sl: ['श्लोक', 'शलोक', 'स्लोक', 'श्लोका', 'सलोक', 'वर्स', 'shlok', 'shloka', 'sloka', 'slok', 'shlokh', 'shlokas', 'slokas', 'verse', 'verses'],
-    resume: ['कहां रुका', 'कहां रुके', 'कहा रुका', 'पिछली बार', 'जहां छोड़ा', 'जहां रुका', 'कहां छोड़ा', 'लास्ट टाइम', 'kahan ruka', 'kaha ruka', 'last time', 'continue reading', 'where i stopped', 'where did i stop', 'where was i', 'resume reading', 'pick up where'],
-    bookmark: ['याद रख', 'याद कर', 'बुकमार्क', 'निशान लगा', 'सेव कर', 'सेव दिस', 'yaad rakh', 'yad rakh', 'bookmark', 'save this', 'save it', 'mark this', 'remember this', 'रिमेंबर'],
-    help: ['मदद', 'सहायता', 'क्या बोलूं', 'क्या बोल सकते', 'हेल्प', 'help', 'madad', 'what can i say', 'commands'],
+    resume: ['व्हेयर डिड आई स्टॉप', 'व्हेयर डिड', 'व्हेयर वॉज आई', 'कंटिन्यू रीडिंग', 'रिज्यूम रीडिंग', 'कहां रुका', 'कहां रुके', 'कहा रुका', 'पिछली बार', 'जहां छोड़ा', 'जहां रुका', 'कहां छोड़ा', 'लास्ट टाइम', 'kahan ruka', 'kaha ruka', 'last time', 'continue reading', 'where i stopped', 'where did i stop', 'where was i', 'resume reading', 'pick up where'],
+    bookmark: ['बुकमार्क दिस', 'मार्क दिस', 'याद रख', 'याद कर', 'बुकमार्क', 'निशान लगा', 'सेव कर', 'सेव दिस', 'yaad rakh', 'yad rakh', 'bookmark', 'save this', 'save it', 'mark this', 'remember this', 'रिमेंबर'],
+    help: ['व्हाट कैन आई से', 'कमांड्स', 'मदद', 'सहायता', 'क्या बोलूं', 'क्या बोल सकते', 'हेल्प', 'help', 'madad', 'what can i say', 'commands'],
     sleep: ['सुनना बंद', 'माइक बंद', 'stop listening', 'mic off', 'माइक ऑफ', 'स्टॉप लिसनिंग'],
     slow: ['धीरे', 'धीमे', 'धीमा', 'आहिस्ता', 'स्लो', 'स्लोली', 'स्लोअर', 'slow', 'slower', 'slowly', 'dheere', 'dhire', 'dheeme'],
     fast: ['तेज', 'तेजी', 'जल्दी', 'फास्ट', 'फास्टर', 'क्विक', 'fast', 'faster', 'quick', 'quickly', 'speed up', 'tez', 'tej', 'jaldi'],
     repeat: ['फिर से', 'फिरसे', 'दोबारा', 'दुबारा', 'दोहराओ', 'रिपीट', 'अगेन', 'repeat', 'again', 'once more', 'phir se', 'phirse', 'dobara', 'dubara'],
     next: ['आगे', 'अगला', 'अगली', 'अगले', 'नेक्स्ट', 'स्किप', 'फॉरवर्ड', 'next', 'skip', 'aage', 'agla', 'agli', 'forward'],
     prev: ['पीछे', 'पिछला', 'पिछली', 'पिछले', 'प्रीवियस', 'बैक', 'previous', 'back', 'go back', 'peeche', 'piche', 'pichla', 'pichhla'],
-    pause: ['रुको', 'रुकिए', 'रुक', 'रुक जाओ', 'बंद', 'ठहरो', 'रोको', 'स्टॉप', 'स्टाप', 'स्टोप', 'पॉज', 'पोज', 'stop', 'pause', 'paws', 'hold on', 'wait', 'ruko', 'rukiye', 'band'],
+    pause: ['होल्ड ऑन', 'वेट', 'रुको', 'रुकिए', 'रुक', 'रुक जाओ', 'बंद', 'ठहरो', 'रोको', 'स्टॉप', 'स्टाप', 'स्टोप', 'पॉज', 'पोज', 'stop', 'pause', 'paws', 'hold on', 'wait', 'ruko', 'rukiye', 'band'],
     play: ['चलो', 'चलाओ', 'चलाइए', 'शुरू', 'सुनाओ', 'सुनाइए', 'पढो', 'पढ़िए', 'लगाओ', 'जारी', 'प्ले', 'रिज्यूम', 'स्टार्ट', 'कंटिन्यू', 'play', 'resume', 'start', 'continue', 'go on', 'chalo', 'shuru', 'suru', 'sunao', 'padho', 'jari'],
-    langHi: ['हिंदी', 'हिन्दी', 'hindi'],
-    langEn: ['इंग्लिश', 'अंग्रेजी', 'अंग्रेज़ी', 'english', 'inglish'],
+    langHi: ['indi', 'indie', 'hindee', 'hindy', 'हिंदी में', 'हिंदी', 'हिन्दी', 'hindi'],
+    langEn: ['angrezi', 'angreji', 'इंग्लिश', 'अंग्रेजी', 'अंग्रेज़ी', 'english', 'inglish'],
     langBn: ['बांग्ला', 'बंगाली', 'बंगला', 'bangla', 'bengali', 'bangali'],
-    langCue: ['में बात', 'में बोलो', 'में बोलिए', 'में जवाब', 'भाषा', 'speak in', 'talk in', 'switch to', 'reply in', 'language', 'लैंग्वेज'],
+    langCue: ['स्पीक इन', 'टॉक इन', 'स्विच टू', 'रिप्लाई इन', 'में बात', 'में बोलो', 'में बोलिए', 'में जवाब', 'भाषा', 'speak in', 'talk in', 'switch to', 'reply in', 'language', 'लैंग्वेज'],
     short: ['छोटी', 'छोटा', 'छोटे', 'short', 'quick', 'small', 'शॉर्ट'],
-    long: ['लंबी', 'लम्बी', 'बड़ी', 'long', 'night', 'bedtime', 'रात', 'सोते', 'सोने'],
+    long: ['लॉन्ग', 'बेडटाइम', 'नाइट', 'लंबी', 'लम्बी', 'बड़ी', 'long', 'night', 'bedtime', 'रात', 'सोते', 'सोने'],
     timer: ['टाइमर', 'timer', 'मिनट', 'minute', 'minutes', 'min'],
-    what: ['क्या चल रहा', 'कौन सा श्लोक', 'कौनसा श्लोक', 'कौन सा अध्याय', 'कहां हूं', 'कहां पर हूं', 'क्या पढ़ रहे', 'what is playing', 'whats playing', 'what s playing', 'where am i', 'which verse', 'which chapter', 'which page'],
-    sotd: ['आज का श्लोक', 'आज का शलोक', 'sloka of the day', 'shloka of the day', 'verse of the day', 'today s verse', 'todays verse', 'today s shlok'],
-    nextPage: ['अगला अध्याय', 'अगले अध्याय', 'अगला पेज', 'अगला पन्ना', 'अगले पेज', 'next chapter', 'next page', 'नेक्स्ट चैप्टर', 'नेक्स्ट पेज'],
+    what: ['व्हाट इज प्लेइंग', 'व्हाट्स प्लेइंग', 'व्हिच वर्स', 'व्हिच चैप्टर', 'व्हेयर एम आई', 'क्या चल रहा', 'कौन सा श्लोक', 'कौनसा श्लोक', 'कौन सा अध्याय', 'कहां हूं', 'कहां पर हूं', 'क्या पढ़ रहे', 'what is playing', 'whats playing', 'what s playing', 'where am i', 'which verse', 'which chapter', 'which page'],
+    sotd: ['वर्स ऑफ द डे', 'श्लोक ऑफ द डे', 'आज का श्लोक', 'आज का शलोक', 'sloka of the day', 'shloka of the day', 'verse of the day', 'today s verse', 'todays verse', 'today s shlok'],
+    nextPage: ['नेक्स्ट पेज', 'अगला अध्याय', 'अगले अध्याय', 'अगला पेज', 'अगला पन्ना', 'अगले पेज', 'next chapter', 'next page', 'नेक्स्ट चैप्टर', 'नेक्स्ट पेज'],
     prevPage: ['पिछला अध्याय', 'पिछले अध्याय', 'पिछला पेज', 'पिछला पन्ना', 'पिछले पेज', 'previous chapter', 'previous page', 'last chapter', 'प्रीवियस चैप्टर'],
-    bigger: ['अक्षर बड', 'बडे अक्षर', 'बडा अक्षर', 'बडा करो', 'बडे करो', 'टेक्स्ट बडा', 'bigger', 'larger', 'zoom in', 'increase text', 'text size up'],
-    smaller: ['अक्षर छोट', 'छोटे अक्षर', 'छोटा अक्षर', 'छोटा करो', 'छोटे करो', 'टेक्स्ट छोटा', 'smaller', 'zoom out', 'decrease text', 'text size down'],
+    bigger: ['बिगर', 'लार्जर', 'ज़ूम इन', 'जूम इन', 'अक्षर बड', 'बडे अक्षर', 'बडा अक्षर', 'बडा करो', 'बडे करो', 'टेक्स्ट बडा', 'bigger', 'larger', 'zoom in', 'increase text', 'text size up'],
+    smaller: ['स्मॉलर', 'ज़ूम आउट', 'जूम आउट', 'अक्षर छोट', 'छोटे अक्षर', 'छोटा अक्षर', 'छोटा करो', 'छोटे करो', 'टेक्स्ट छोटा', 'smaller', 'zoom out', 'decrease text', 'text size down'],
     yes: ['हां', 'हा', 'जी', 'जी हां', 'ठीक', 'सही', 'बिल्कुल', 'हम्म', 'यस', 'ओके', 'haan', 'han', 'ha', 'yes', 'yeah', 'yep', 'ji', 'ok', 'okay', 'correct', 'right', 'sure'],
     no: ['ना', 'नहीं', 'नही', 'मत', 'गलत', 'नो', 'no', 'nahi', 'nahin', 'nope', 'wrong', 'galat', 'cancel']
   };
@@ -413,7 +413,7 @@ var VX = (function () {
 
   /* ================= listening ================= */
   var rec = null, mode = 'off', fails = 0, safetyT = 0, gotResult = false, awaiting = false, awaitT = 0, restartT = 0, netFails = 0;
-  function makeRec(continuous) { var r = new SR(); r.lang = EN() ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
+  function makeRec(continuous) { var r = new SR(); r.lang = (!continuous && fails % 2 === 1) ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
   function killRec() { if (rec) { rec.onresult = rec.onerror = rec.onend = null; try { rec.abort(); } catch (e) {} rec = null; } }
   function alts(r) { var a = []; for (var i = 0; i < r.length; i++) a.push({ t: r[i].transcript, c: r[i].confidence }); return a; }
 
@@ -431,6 +431,9 @@ var VX = (function () {
   function handle(list, heardFallback) {
     var cmd = null, heard = heardFallback || (list[0] && list[0].t) || '';
     for (var i = 0; i < list.length && !cmd; i++) { cmd = parse(list[i].t); if (cmd) { cmd.conf = list[i].c; heard = list[i].t; } }
+    if (cmd && (cmd.type === 'story' || cmd.type === 'gita') && !cmd.lang) {
+      for (var j = 0; j < list.length; j++) { var o = parse(list[j].t); if (o && o.lang) { cmd.lang = o.lang; break; } }
+    }
     vx.heard.hidden = false; vx.heard.textContent = heard;
     if (cmd) run(cmd, 0); else failed(heard);
   }
