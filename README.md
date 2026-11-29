@@ -26,6 +26,10 @@ Optional: `node scripts/fetch-voices.mjs` downloads the natural Piper voices; wi
 | गीता अध्याय दो श्लोक सैंतालीस · chapter 2 verse 47 · गीता 2.47 · दूसरे अध्याय का सैंतालीसवां श्लोक | Jumps to Gita 2.47 and reads it |
 | गीता अध्याय अठारह | Opens chapter 18 and reads from the start |
 | हनुमान चालीसा लगाओ · hanuman chalisa chalao | Opens and reads the Hanuman Chalisa |
+| हनुमान चालीसा शुरू से · gita suru se · play the Gita from the beginning | Starts from the very beginning |
+| हनुमान चालीसा वहीं से · gita continue · जहाँ रुका था | Continues where you stopped |
+| हनुमान चालीसा सुनाओ (with progress saved) | Asks “वहीं से सुनाऊँ, या शुरू से?” Answer by voice (हाँ = continue, ना = start) or tap |
+| शुरू से सुनाओ · start from the beginning | Restarts whatever is open |
 | आरती सुनाओ · मंत्र सुनाओ | Opens the aartis or mantras |
 | कोई कहानी सुनाओ · बीरबल की कहानी सुनाओ | Plays a story, or the one whose title matches |
 | धीरे पढ़ो · तेज़ पढ़ो | Changes reading speed one step |

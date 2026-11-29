@@ -111,7 +111,10 @@ var VX = (function () {
     bigger: ['बिगर', 'लार्जर', 'ज़ूम इन', 'जूम इन', 'अक्षर बड', 'बडे अक्षर', 'बडा अक्षर', 'बडा करो', 'बडे करो', 'टेक्स्ट बडा', 'bigger', 'larger', 'zoom in', 'increase text', 'text size up'],
     smaller: ['स्मॉलर', 'ज़ूम आउट', 'जूम आउट', 'अक्षर छोट', 'छोटे अक्षर', 'छोटा अक्षर', 'छोटा करो', 'छोटे करो', 'टेक्स्ट छोटा', 'smaller', 'zoom out', 'decrease text', 'text size down'],
     yes: ['हां', 'हा', 'जी', 'जी हां', 'ठीक', 'सही', 'बिल्कुल', 'हम्म', 'यस', 'ओके', 'haan', 'han', 'ha', 'yes', 'yeah', 'yep', 'ji', 'ok', 'okay', 'correct', 'right', 'sure'],
-    no: ['ना', 'नहीं', 'नही', 'मत', 'गलत', 'नो', 'no', 'nahi', 'nahin', 'nope', 'wrong', 'galat', 'cancel']
+    no: ['ना', 'नहीं', 'नही', 'मत', 'गलत', 'नो', 'no', 'nahi', 'nahin', 'nope', 'wrong', 'galat', 'cancel'],
+    /* "from the start" said on its own, without needing से / from */
+    fromStart: ['शुरुआत', 'सुरुआत', 'शुरूआत', 'बिगिनिंग', 'रीस्टार्ट', 'स्टार्ट ओवर', 'एकदम शुरू', 'बिल्कुल शुरू', 'पहली लाइन', 'पहले पन्ने', 'पहला पन्ना', 'beginning', 'shuruat', 'suruat', 'shuruaat', 'restart', 'start over', 'from scratch', 'from the top', 'first line', 'first page', 'pehle panne', 'shuru se', 'suru se', 'churu se', 'shuru say', 'starting se', 'starting say', 'start se', 'pehle se'],
+    fromResume: ['जहां रुका', 'जहां रुके', 'जहां रुकी', 'जहा रुका', 'जहां छोड़ा', 'जहां छोडा', 'वहीं से', 'वही से', 'आगे से', 'लास्ट से', 'पिछली बार से', 'कंटिन्यू', 'रिज्यूम', 'जारी रखो', 'jahan ruka', 'jaha ruka', 'jahan ruke', 'jahan chhoda', 'jahan choda', 'wahi se', 'vahi se', 'wahin se', 'vahin se', 'aage se', 'age se', 'last se', 'continue', 'resume', 'left off', 'where i left', 'where i stopped', 'where we stopped', 'carry on']
   };
   Object.keys(W).forEach(function (k) { W[k] = W[k].map(norm); });
   function tokHit(t, p) { return t === p || (numOf(t) === null && ((p.length >= 4 && t.indexOf(p) === 0) || (p.length >= 5 && lev(t, p) <= 1))); }
@@ -144,18 +147,37 @@ var VX = (function () {
   }
 
   var pending = null;
+  var START_ROOTS = ['शुरू', 'शुरु', 'सुरू', 'सुरु', 'शूरू', 'चुरू', 'चुरु', 'स्टार्टिंग', 'स्टार्ट', 'पहले', 'फर्स्ट', 'shuru', 'suru', 'shuroo', 'churu', 'shoru', 'starting', 'start', 'pehle', 'pahle', 'first', 'beginning'];
+  var SE = ['से', 'सें', 'सै', 'se', 'say', 'sey', 'sai', 'she'];
+  function isStartRoot(t) { for (var i = 0; i < START_ROOTS.length; i++) { var r = norm(START_ROOTS[i]); if (t === r || (r.length >= 4 && lev(t, r) <= 1)) return true; } return false; }
+  /* 'start' | 'resume' | null: did the person say where to begin? */
+  function fromWhere(c) {
+    if (has(c, 'fromResume')) return 'resume';
+    if (has(c, 'fromStart')) return 'start';
+    for (var i = 0; i < c.t.length; i++) {
+      if (isStartRoot(c.t[i]) && SE.indexOf(c.t[i + 1]) >= 0) return 'start';                     /* शुरू से, starting se */
+      if ((c.t[i] === 'from' || c.t[i] === 'फ्रॉम') && (isStartRoot(c.t[i + 1] || '') || (c.t[i + 1] === 'the' && isStartRoot(c.t[i + 2] || '')))) return 'start';
+    }
+    return null;
+  }
   function parse(text) {
     var s = norm(text), t = s ? s.split(' ') : [];
     if (!s) return null;
     var c = { s: s, t: t, n: numbers(t) };
-    if (pending) {
+    if (pending && pending.ask) {                                   /* answering "वहीं से सुनाऊँ, या शुरू से?" */
+      var f = fromWhere(c) || (has(c, 'no') ? 'start' : has(c, 'yes') ? 'resume' : null);
+      if (f) return Object.assign({}, pending.cmd, { from: f });
+    }
+    if (pending && !pending.ask) {
       if (has(c, 'no')) return { type: 'no' };
       if (has(c, 'yes')) return { type: 'yes' };
     }
     if (has(c, 'sleep')) return { type: 'sleep' };
     var lang = has(c, 'langHi') ? 'hi' : has(c, 'langEn') ? 'en' : has(c, 'langBn') ? 'bn' : null;
     if (lang && lang !== 'bn' && has(c, 'langCue') && !has(c, 'story')) return { type: 'applang', lang: lang };
-    if (has(c, 'resume')) return { type: 'resume' };
+    var from = fromWhere(c);
+    var named = has(c, 'chalisa') || has(c, 'aarti') || has(c, 'mantra') || has(c, 'gita') || has(c, 'story');
+    if (has(c, 'resume') && !named) return { type: 'resume' };
     if (has(c, 'bookmark')) return { type: 'bookmark' };
     if (has(c, 'help')) return { type: 'help' };
     if (has(c, 'timer') && (has(c, 'timer') && (c.n.some(function (x) { return x !== null; }) || has(c, 'pause') || has(c, 'no')))) {
@@ -167,15 +189,16 @@ var VX = (function () {
     if (has(c, 'nextPage')) return { type: 'nextPage' };
     if (has(c, 'prevPage')) return { type: 'prevPage' };
     var gn = gitaNumbers(c);
-    if (has(c, 'gita')) return { type: 'gita', ch: gn.ch, sl: gn.sl, lang: lang };
+    if (has(c, 'gita')) return { type: 'gita', ch: gn.ch, sl: gn.sl, lang: lang, from: from };
     if ((gn.hadCh && gn.ch !== null) || (gn.hadSl && gn.sl !== null)) {          /* "अध्याय 2 श्लोक 47" without saying Gita */
       if (!gn.hadCh && DOC && DOC.kind === 'gita') return { type: 'gita', ch: P.page, sl: gn.sl };
       return { type: 'gita', ch: gn.ch, sl: gn.sl };
     }
-    if (has(c, 'chalisa')) return { type: 'book', id: 'hi-hanuman-chalisa' };
-    if (has(c, 'aarti')) return { type: 'book', id: 'hi-aarti-sangrah' };
-    if (has(c, 'mantra')) return { type: 'book', id: 'sa-mantra-stuti' };
-    if (has(c, 'story')) return { type: 'story', words: t, lang: lang, len: has(c, 'short') ? 'short' : has(c, 'long') ? 'long' : null };
+    if (has(c, 'chalisa')) return { type: 'book', id: 'hi-hanuman-chalisa', from: from };
+    if (has(c, 'aarti')) return { type: 'book', id: 'hi-aarti-sangrah', from: from };
+    if (has(c, 'mantra')) return { type: 'book', id: 'sa-mantra-stuti', from: from };
+    if (has(c, 'story')) return { type: 'story', words: t, lang: lang, len: has(c, 'short') ? 'short' : has(c, 'long') ? 'long' : null, from: from };
+    if (from === 'start') return { type: 'restart' };                  /* "शुरू से सुनाओ" for whatever is open */
     if (has(c, 'bigger')) return { type: 'font', dir: 1 };
     if (has(c, 'smaller')) return { type: 'font', dir: -1 };
     if (has(c, 'slow')) return { type: 'slow' };
@@ -261,8 +284,9 @@ var VX = (function () {
   function CHIPS() {
     return [[L('गीता', 'Bhagavad Gita'), { type: 'gita' }], [L('हनुमान चालीसा', 'Hanuman Chalisa'), { type: 'book', id: 'hi-hanuman-chalisa' }], [L('कहानी', 'A story'), { type: 'story', words: [] }]];
   }
+  var lastChips = null, lastHeard = '';
   function show(state, heard, chips, autoHide) {
-    clearTimeout(hideT);
+    clearTimeout(hideT); lastChips = chips || null; lastHeard = heard || '';
     vx.box.hidden = false;
     vx.state.textContent = state || '';
     vx.heard.textContent = heard || ''; vx.heard.hidden = !heard;
@@ -308,6 +332,22 @@ var VX = (function () {
     }
     return pool[Math.floor(Math.random() * pool.length)];
   }
+  /* Open something either from the start or where the person stopped. If they did not say and there is
+     real progress saved, ask once: "वहीं से सुनाऊँ, या शुरू से?" (yes = continue, no = start). */
+  async function startOrResume(cmd, pos, title, where, openStart, openResume, tlang) {
+    var spoken = function (pre) { return EN() ? [[pre, 'en'], [title, tlang === 'en' ? 'en' : 'hi']] : (pre ? [[pre, 'hi'], [title, 'hi']] : title); };
+    var progress = pos && (pos.p > 1 || pos.i > 0);
+    var from = cmd.from || (progress ? null : 'start');
+    if (!from) {
+      pending = { ask: true, cmd: cmd };
+      var q = L('पिछली बार आप ' + (where ? where + ' पर ' : 'बीच में ') + 'रुके थे। वहीं से सुनाऊँ, या शुरू से?', 'Last time you stopped ' + (where ? 'at ' + where : 'part way') + '. Continue from there, or start from the beginning?');
+      show(title, q, [[L('वहीं से', 'Continue'), Object.assign({}, cmd, { from: 'resume' })], [L('शुरू से', 'From the start'), Object.assign({}, cmd, { from: 'start' })]]);
+      await say(q); followUp(); return;
+    }
+    if (from === 'start') { show(title, progress ? L('शुरू से', 'From the start') : '', null, 3000); await say(spoken(progress ? L('शुरू से,', 'From the start,') : (EN() ? 'Playing' : ''))); closeAll(); await openStart(); }
+    else { show(title, L('जहाँ रुके थे, वहीं से', 'Continuing where you stopped'), null, 3000); await say(spoken(L('वहीं से,', 'Continuing'))); closeAll(); await openResume(); }
+    play();
+  }
   var LNAMES = { hi: ['हिन्दी', 'Hindi'], en: ['अंग्रेज़ी', 'English'], bn: ['बांग्ला', 'Bengali'], sa: ['संस्कृत', 'Sanskrit'] };
   function lname(code) { var n = LNAMES[code] || [code, code]; return EN() ? n[1] : n[0]; }
 
@@ -326,7 +366,9 @@ var VX = (function () {
         if (cmd.lang && cmd.lang !== 'sa') { show(L('गीता अभी संस्कृत में है', 'The Gita is in Sanskrit for now'), L(lname(cmd.lang) + ' अर्थ जल्द आएगा', lname(cmd.lang) + ' meaning is coming soon'), null, 3000); await say(L('गीता अभी संस्कृत में है।', 'The Gita is in Sanskrit for now.')); }
         if ((cmd.ch === null || cmd.ch === undefined) && cmd.sl) cmd.ch = (DOC && DOC.kind === 'gita') ? P.page : 1;
         if (cmd.ch === null || cmd.ch === undefined) {
-          show(L('भगवद् गीता', 'Bhagavad Gita'), '', null, 2500); await say(L('भगवद् गीता', 'Bhagavad Gita')); closeAll(); await openGita(); play(); return;
+          var gpos = store.get('pos.gita', null);
+          return startOrResume(cmd, gpos, L('भगवद् गीता', 'Bhagavad Gita'), gpos ? L('अध्याय ' + gpos.p, 'chapter ' + gpos.p) : '',
+            function () { return openGita(1); }, function () { return openGita(); });
         }
         if (cmd.ch < 1 || cmd.ch > G.length) {
           show(L('गीता में ' + G.length + ' अध्याय हैं', 'The Gita has ' + G.length + ' chapters'), L('1 से ' + G.length + ' के बीच कोई अध्याय बोलिए', 'Say a chapter from 1 to ' + G.length), CHIPS(), 8000);
@@ -354,15 +396,22 @@ var VX = (function () {
       }
       case 'book': {
         var b = (window.STORIES || []).filter(function (x) { return x.id === cmd.id; })[0]; if (!b) return;
-        show(b.title, '', null, 3000); await say(EN() ? [['Playing', 'en'], [b.title, b.lang === 'en' ? 'en' : 'hi']] : b.title);
-        closeAll(); await openBook(b.id, 1); play(); return;
+        var bpos = store.get('pos.book:' + b.id, null);
+        return startOrResume(cmd, bpos, b.title, bpos && bpos.p > 1 && b.pg.length > 1 ? L('पेज ' + bpos.p, 'page ' + bpos.p) : '',
+          function () { return openBook(b.id, 1); }, function () { return openBook(b.id); }, b.lang);
       }
       case 'story': {
         var st = pickStory(cmd.words, cmd.lang, cmd.len);
         if (!st) { show(L(lname(cmd.lang) + ' में अभी कोई कहानी नहीं है', 'No ' + lname(cmd.lang) + ' stories yet'), L('हिन्दी, अंग्रेज़ी और बांग्ला कहानियाँ हैं', 'There are Hindi, English and Bengali stories'), CHIPS(), 8000); await say(L(lname(cmd.lang) + ' में अभी कोई कहानी नहीं है।', 'There are no ' + lname(cmd.lang) + ' stories yet.')); return; }
         show(L('कहानी: ', 'Story: ') + st.title, '', null, 3500);
         await say([[L('कहानी,', 'Story,'), EN() ? 'en' : 'hi'], [st.title, st.lang === 'en' ? 'en' : 'hi']]);
-        closeAll(); await openBook(st.id, 1); play(); return;
+        closeAll(); if (cmd.from === 'resume') await openBook(st.id); else await openBook(st.id, 1); play(); return;
+      }
+      case 'restart': {
+        if (!DOC || DOC.kind === 'text') { show(L('पहले कुछ खोलिए', 'Open something first'), L('जैसे: "हनुमान चालीसा शुरू से"', 'For example: "Hanuman Chalisa from the start"'), CHIPS(), 8000); await say(L('पहले कुछ खोलिए। जैसे, हनुमान चालीसा शुरू से।', 'Please open something first. For example, Hanuman Chalisa from the start.')); return; }
+        show(L('शुरू से', 'From the start'), DOC.title, null, 2500); await say(L('शुरू से सुनाता हूँ।', 'Starting from the beginning.'));
+        if (DOC.kind === 'gita') { closeAll(); await openGita(1); } else if (DOC.kind === 'book') { closeAll(); await openBook(DOC.book.id, 1); } else await jump(1, 0);
+        play(); return;
       }
       case 'resume': {
         var l = store.get('last', null);
@@ -469,7 +518,8 @@ var VX = (function () {
     if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); try { stopAudio(); } catch (e) {} }
     stopSpeech();
     killRec(); rec = makeRec(false); mode = 'once'; gotResult = false;
-    show(isFollowUp ? L('हाँ या ना बोलिए…', 'Say yes or no…') : L('बोलिए…', 'Listening…'), isFollowUp ? '' : L('“गीता अध्याय दो श्लोक सैंतालीस”', '“Gita chapter 2 verse 47”'), null);
+    if (isFollowUp) show(pending && pending.ask ? L('“वहीं से” या “शुरू से” बोलिए…', 'Say “continue” or “from the start”…') : L('हाँ या ना बोलिए…', 'Say yes or no…'), pending && pending.ask ? lastHeard : '', lastChips);
+    else show(L('बोलिए…', 'Listening…'), L('“गीता अध्याय दो श्लोक सैंतालीस”', '“Gita chapter 2 verse 47”'), null);
     rec.onresult = function (e) {
       var r = e.results[e.results.length - 1];
       if (!r.isFinal) { vx.heard.hidden = false; vx.heard.textContent = r[0].transcript; return; }
