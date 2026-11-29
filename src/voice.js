@@ -10,6 +10,8 @@ var VX = (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var userStop = false;
+  var BRAVE = !!(navigator.brave && navigator.brave.isBrave);
+  function braveMsg() { show(L('Brave में बोलकर चलाना काम नहीं करता', 'Voice commands do not work in Brave'), L('Brave, Google की आवाज़-पहचान सेवा बंद रखता है। Chrome या Edge में खोलिए। पढ़ना और बटन यहाँ भी चलते हैं।', 'Brave turns off the speech service browsers use. Open this in Chrome or Edge. Reading and buttons still work here.'), CHIPS()); }
   var vx = { box: $('#vx'), state: $('#vxState'), heard: $('#vxHeard'), chips: $('#vxChips'), close: $('#vxClose'), mic: $('#micBtn') };
   function EN() { return S.appLang === 'en'; }
   function L(hi, en) { return EN() ? en : hi; }
@@ -187,7 +189,7 @@ var VX = (function () {
   }
 
   /* wake word */
-  var WAKE = ['वाचक', 'वाचिक', 'बाचक', 'वाचाक', 'वचक', 'वाचक्', 'वाचकजी', 'vachak', 'vaachak', 'wachak', 'bachak', 'vachaq', 'vachac', 'vachek', 'watchak', 'vacha', 'vachakji'].map(norm);
+  var WAKE = ['वाचक', 'वाचिक', 'बाचक', 'वाचाक', 'वचक', 'वाचक्', 'वाचकजी', 'वाचन', 'वचन', 'बाचन', 'वाचका', 'वाचकी', 'वाजक', 'वाशक', 'वॉचक', 'वाचे', 'vachan', 'wachan', 'bachan', 'vaachan', 'watch', 'वॉच', 'vachak', 'vaachak', 'wachak', 'bachak', 'vachaq', 'vachac', 'vachek', 'watchak', 'vacha', 'vachakji'].map(norm);
   var FILL = ['जी', 'ji', 'हे', 'hey', 'ओके', 'ok', 'okay', 'सुनो', 'suno', 'please', 'प्लीज'].map(norm);
   function splitWake(text) {
     var t = norm(text).split(' ');
@@ -199,6 +201,19 @@ var VX = (function () {
       }
     }
     return { found: false, rest: '' };
+  }
+
+  /* ================= beep ================= */
+  var actx = null;
+  function primeBeep() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+  function beep() {
+    try {
+      primeBeep(); if (!actx) return;
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.2);
+    } catch (e) {}
   }
 
   /* ================= speaking ================= */
@@ -242,6 +257,7 @@ var VX = (function () {
 
   /* ================= the panel ================= */
   var hideT = 0;
+  function HANDS_CHIP() { return [S.handsFree ? L('हैंड्स-फ़्री बंद करें', 'Turn off hands-free') : L('हैंड्स-फ़्री चालू करें', 'Turn on hands-free'), { type: 'hands' }]; }
   function CHIPS() {
     return [[L('गीता', 'Bhagavad Gita'), { type: 'gita' }], [L('हनुमान चालीसा', 'Hanuman Chalisa'), { type: 'book', id: 'hi-hanuman-chalisa' }], [L('कहानी', 'A story'), { type: 'story', words: [] }]];
   }
@@ -262,7 +278,7 @@ var VX = (function () {
   }
   function hide() { clearTimeout(hideT); vx.box.hidden = true; }
   function setMic(on) { vx.mic.classList.toggle('on', on); vx.mic.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-  function setArmed(on) { vx.mic.classList.toggle('armed', on); vx.mic.title = on ? L('हैंड्स-फ़्री चालू: “वाचक” बोलिए', 'Hands-free on: say “Vachak”') : L('बोलकर चलाएँ (M)', 'Speak a command (M)'); }
+  function setArmed(on) { vx.mic.classList.toggle('armed', on); vx.mic.title = on ? L('हैंड्स-फ़्री चालू: “वाचक” बोलिए · दबाकर रखें तो बंद', 'Hands-free on: say “Vachak” · press and hold to turn off') : L('बोलकर चलाएँ (M) · दबाकर रखें तो हैंड्स-फ़्री', 'Speak a command (M) · press and hold for hands-free'); }
 
   /* ================= doing the command ================= */
   var wasPlaying = false;
@@ -304,9 +320,11 @@ var VX = (function () {
       case 'yes': { var p = pending; pending = null; if (p) return run(p, 1); return; }
       case 'no': pending = null; show(L('ठीक है। फिर से बोलिए।', 'Okay. Please say it again.'), '', CHIPS(), 7000); await say(L('ठीक है, फिर से बोलिए।', 'Okay, please say it again.')); return;
       case 'sleep': setHands(false); return;
+      case 'hands': primeBeep(); setHands(!S.handsFree); return;
       case 'gita': {
         var G = window.GITA;
         if (cmd.lang && cmd.lang !== 'sa') { show(L('गीता अभी संस्कृत में है', 'The Gita is in Sanskrit for now'), L(lname(cmd.lang) + ' अर्थ जल्द आएगा', lname(cmd.lang) + ' meaning is coming soon'), null, 3000); await say(L('गीता अभी संस्कृत में है।', 'The Gita is in Sanskrit for now.')); }
+        if ((cmd.ch === null || cmd.ch === undefined) && cmd.sl) cmd.ch = (DOC && DOC.kind === 'gita') ? P.page : 1;
         if (cmd.ch === null || cmd.ch === undefined) {
           show(L('भगवद् गीता', 'Bhagavad Gita'), '', null, 2500); await say(L('भगवद् गीता', 'Bhagavad Gita')); closeAll(); await openGita(); play(); return;
         }
@@ -383,7 +401,7 @@ var VX = (function () {
         var hf = mode === 'hands';
         show(L('ऐसे बोलिए', 'You can say'),
           L((hf ? 'पहले “वाचक”, फिर: ' : '') + '“गीता अध्याय दो श्लोक सैंतालीस” · “हनुमान चालीसा लगाओ” · “कोई कहानी सुनाओ” · “धीरे पढ़ो” · “तेज़ पढ़ो” · “फिर से” · “आगे” · “पीछे” · “रुको” · “याद रखो” · “कहाँ रुका था”',
-            (hf ? 'First “Vachak”, then: ' : '') + '“Gita chapter 2 verse 47” · “play Hanuman Chalisa” · “tell me a story” · “read slowly” · “read faster” · “repeat” · “next” · “back” · “stop” · “bookmark this” · “where did I stop”'), CHIPS(), 15000);
+            (hf ? 'First “Vachak”, then: ' : '') + '“Gita chapter 2 verse 47” · “play Hanuman Chalisa” · “tell me a story” · “read slowly” · “read faster” · “repeat” · “next” · “back” · “stop” · “bookmark this” · “where did I stop”'), CHIPS().concat([HANDS_CHIP()]), 15000);
         await say(L('आप ऐसे बोल सकते हैं: गीता अध्याय दो, श्लोक सैंतालीस। हनुमान चालीसा लगाओ। कोई कहानी सुनाओ। धीरे पढ़ो। फिर से। रुको।', 'You can say: Gita chapter 2, verse 47. Play Hanuman Chalisa. Tell me a story. Read slowly. Repeat. Stop.')); return;
       }
     }
@@ -445,6 +463,7 @@ var VX = (function () {
   function errNote(code) { return ' (' + code + ')'; }
   function listenOnce(isFollowUp) {
     if (!SR) return noSR();
+    if (BRAVE) return braveMsg();
     if (mode === 'once' && !isFollowUp) { userStop = true; stopOnce(); hide(); return; }
     userStop = false;
     if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); try { stopAudio(); } catch (e) {} }
@@ -479,11 +498,11 @@ var VX = (function () {
     show(L('जी, बोलिए…', 'Yes? Listening…'), L('जैसे: “धीरे पढ़ो”, “रुको”, “गीता अध्याय दो श्लोक सैंतालीस”', 'e.g. “read slowly”, “stop”, “Gita chapter 2 verse 47”'), null);
     clearTimeout(awaitT);
     awaitT = setTimeout(function () { if (awaiting) { var was = wasPlaying; wasPlaying = false; clearAwaiting(); hide(); resumeIf(was); } }, 8000);
-    if (!silent) say(L('जी?', 'Yes?'));
+    if (!silent) beep();
   }
   function onHandsFinal(list) {
-    if (speaking) return;
     var heard = list[0] ? list[0].t : '';
+    if (speaking && isEcho(heard)) return;
     if (awaiting) {
       if (isEcho(heard)) return;                               /* our own reply coming back through the mic */
       var cleaned = list.map(function (a) { var w = splitWake(a.t); return { t: w.found ? w.rest : a.t, c: a.c }; });
@@ -500,6 +519,7 @@ var VX = (function () {
   }
   function startHands() {
     if (!SR) { noSR(); return; }
+    if (BRAVE) { braveMsg(); return; }
     if (mode === 'once') stopOnce();
     if (mode === 'hands' && rec) return;
     killRec(); mode = 'hands';
@@ -508,7 +528,6 @@ var VX = (function () {
       for (var k = e.resultIndex; k < e.results.length; k++) {
         var r = e.results[k];
         if (!r.isFinal) {
-          if (speaking) continue;
           var txt = r[0].transcript;
           if (splitWake(txt).found || awaiting) {
             if (P.playing) { wasPlaying = true; pause(); }      /* stop reading as soon as "Vachak" is heard */
@@ -533,17 +552,22 @@ var VX = (function () {
     S.handsFree = !!on; store.set('handsFree', S.handsFree);
     var cb = document.getElementById('vxHands'); if (cb) cb.checked = S.handsFree;
     if (on && IOS) toast(L('हैंड्स-फ़्री iPhone पर ठीक से नहीं चलता। माइक बटन इस्तेमाल करें।', 'Hands-free is unreliable on iPhone. Use the mic button there.'), 6000);
-    if (on) { startHands(); show(L('हैंड्स-फ़्री चालू', 'Hands-free is on'), L('“वाचक” बोलिए, फिर आदेश। जैसे: “वाचक, धीरे पढ़ो”', 'Say “Vachak”, then the command. e.g. “Vachak, read slowly”'), null, 6000); say(L('हैंड्स-फ़्री चालू है। वाचक बोलिए।', 'Hands-free is on. Say Vachak.')); }
+    if (on) { startHands(); show(L('हैंड्स-फ़्री चालू', 'Hands-free is on'), L('“वाचक” बोलिए, बीप के बाद आदेश। जैसे: “वाचक … हनुमान चालीसा”। बंद करने के लिए माइक दबाकर रखें।', 'Say “Vachak”, then the command after the beep. e.g. “Vachak … Hanuman Chalisa”. Press and hold the mic to turn it off.'), null, 7000); say(L('हैंड्स-फ़्री चालू है। वाचक बोलिए।', 'Hands-free is on. Say Vachak.')); }
     else { stopHands(); show(L('हैंड्स-फ़्री बंद', 'Hands-free is off'), L('बोलने के लिए माइक दबाइए', 'Press the mic to speak'), null, 4000); }
   }
   function followUp() { if (mode === 'hands') { awaiting = true; setMic(true); clearTimeout(awaitT); awaitT = setTimeout(function () { if (awaiting) { clearAwaiting(); pending = null; hide(); } }, 9000); } else listenOnce(true); }
 
   function micPress() {
+    primeBeep();
     if (IOS) unlockAudio();                      /* only iPhone needs this; on Android it can steal the mic */
     if (S.handsFree) { if (mode !== 'hands') startHands(); if (awaiting) { clearAwaiting(); hide(); var was = wasPlaying; wasPlaying = false; resumeIf(was); } else enterAwaiting(true); return; }
     listenOnce(false);
   }
-  vx.mic.onclick = micPress;
+  var lpT = 0, lpDone = false;
+  vx.mic.addEventListener('pointerdown', function () { lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; primeBeep(); setHands(!S.handsFree); }, 700); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { vx.mic.addEventListener(ev, function () { clearTimeout(lpT); }); });
+  vx.mic.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  vx.mic.onclick = function (e) { if (lpDone) { lpDone = false; e.preventDefault(); return; } micPress(); };
   vx.close.onclick = function () { if (mode === 'once') stopOnce(); clearAwaiting(); pending = null; hide(); };
   window.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
@@ -599,7 +623,7 @@ var VX = (function () {
   if (S.handsFree && SR) setTimeout(startHands, 600);
   if (!store.get('vxSeen', false)) {
     store.set('vxSeen', true);
-    setTimeout(function () { show(L('नया: बोलकर चलाइए', 'New: control it by voice'), L('माइक दबाइए और बोलिए: “गीता अध्याय दो श्लोक सैंतालीस”', 'Press the mic and say: “Gita chapter 2 verse 47”'), CHIPS(), 10000); }, 900);
+    setTimeout(function () { show(L('नया: बोलकर चलाइए', 'New: control it by voice'), L('माइक दबाइए और बोलिए: “गीता अध्याय दो श्लोक सैंतालीस”', 'Press the mic and say: “Gita chapter 2 verse 47”'), CHIPS().concat([HANDS_CHIP()]), 12000); }, 900);
   }
   /* for testing without a microphone: vachakVoice.run('धीरे पढ़ो'), vachakVoice.heard('वाचक रुको') */
   window.vachakVoice = {

@@ -348,9 +348,8 @@ body.dragging .sheet { outline: 2px dashed var(--accent); outline-offset: -8px; 
 @media (max-width: 860px) {
   .vbadge, .field { max-width: 100%; }
   .dock-row { flex-wrap: wrap; min-width: 0; }
-  :root[data-player="compact"] .dock { padding: 0 12px 6px; gap: 0; overflow: hidden; margin-bottom: 6px; }
-  :root[data-player="compact"] .seek { order: -1; height: 22px; margin: 0 -12px; width: calc(100% + 24px); }
-  :root[data-player="compact"] .seek { margin-top: -2px; margin-bottom: -6px; }
+  :root[data-player="compact"] .dock { padding: 2px 14px 8px; gap: 0; overflow: hidden; margin-bottom: 6px; }
+  :root[data-player="compact"] .seek { order: -1; height: 22px; margin: 6px 0 -2px; width: 100%; }
   :root[data-player="compact"] .dock-row { flex-wrap: nowrap; gap: 2px; align-items: center; }
   :root[data-player="compact"] .dock-row > .now { order: 0; flex: 1 1 0; min-width: 0; padding-right: 6px; }
   :root[data-player="compact"] .now .l1 { font-size: .92rem; }
@@ -361,7 +360,7 @@ body.dragging .sheet { outline: 2px dashed var(--accent); outline-offset: -8px; 
   :root[data-player="compact"] .play svg { width: 20px; height: 20px; }
   :root[data-player="android"] .play, :root[data-platform="android"][data-player="compact"] .play { width: 46px; height: 46px; border-radius: 16px; }
   :root[data-player="compact"] .tune-btn { order: 2; display: inline-grid; width: 38px; height: 38px; }
-  :root[data-player="compact"] .vbadge, :root[data-player="compact"] .field, :root[data-player="compact"] .toggle, :root[data-player="compact"] #voiceTip, :root[data-player="compact"] .bufbar { display: none; }
+  :root[data-player="compact"] .vbadge, :root[data-player="compact"] .dock .field, :root[data-player="compact"] .dock .toggle, :root[data-player="compact"] #voiceTip, :root[data-player="compact"] .bufbar { display: none; }
   :root[data-player="compact"] .stage { padding-bottom: 28px; }
   :root[data-player="full"] .tune-btn { display: none; }
   :root[data-player="full"] .dock-row > .now { flex: 1 1 100%; order: -1; min-width: 0; }
@@ -459,6 +458,19 @@ html, body { overscroll-behavior: none; }
 .pron { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .pron input, .pron-in { border: 1px solid var(--line); background: var(--sheet); border-radius: 10px; padding: 9px 10px; min-width: 0; }
 
+
+/* ---- soft fade where the text scrolls under the top bar and the player ---- */
+.stage { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%); }
+/* ---- settings on phones: card groups, segments that fit, full-width pickers ---- */
+@media (max-width: 700px) {
+  .panel .group { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; margin-top: 14px; gap: 14px; }
+  .panel .group h3 { font-size: .74rem; color: var(--accent-fg); }
+  .panel .seg { display: flex; width: 100%; flex-wrap: nowrap; }
+  .panel .seg button { flex: 1 1 0; min-width: 0; padding-inline: 4px; white-space: normal; line-height: 1.2; text-align: center; font-size: .84rem; }
+  .panel select, .panel .select { width: 100%; min-height: 46px; border-radius: 12px; padding: 8px 12px; font-size: 1rem; }
+  .panel .btn { min-height: 46px; border-radius: 14px; }
+  .panel .row { gap: 8px; }
+}
 /* ---------- voice commands ---------- */
 .mic { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; flex: none; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,.22); transition: transform .1s; cursor: pointer; }
 .mic:active { transform: scale(.95); }
