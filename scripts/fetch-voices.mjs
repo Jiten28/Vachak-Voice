@@ -3,9 +3,14 @@
 // Optional: VOICES="hi_IN-priyamvada-medium,en_US-lessac-medium" node scripts/fetch-voices.mjs
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+// Voices are pinned to one exact commit of rhasspy/piper-voices, so a later upstream change cannot alter what you ship.
+// Keep this hash the same as PIPER_REV in src/app.src.html and src/vachak-artifact.html.
+// To use another commit for one run, set PIPER_VOICES_REV.
+const REV = process.env.PIPER_VOICES_REV || '670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05';
+const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/' + REV + '/';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'voices');
 const exists = (p) => access(p).then(() => true, () => false);
 
@@ -36,8 +41,14 @@ for (const id of want) {
     console.log('get ', rel);
     const r = await fetch(HF + rel);
     if (!r.ok) throw new Error(rel + ' -> ' + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    const want = v.files[rel] && v.files[rel].md5_digest;
+    if (want) {
+      const got = createHash('md5').update(buf).digest('hex');
+      if (got !== want) throw new Error('Checksum mismatch for ' + rel + ' (expected ' + want + ', got ' + got + '). Not writing it.');
+    } else console.warn('No checksum listed for ' + rel);
     await mkdir(dirname(dest), { recursive: true });
-    await writeFile(dest, Buffer.from(await r.arrayBuffer()));
+    await writeFile(dest, buf);
   }
 }
 await mkdir(OUT, { recursive: true });
