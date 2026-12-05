@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZP6xc3GXpm2M+f5PkEEAv6ST1J66cnIsNtpGCh2M3CM=' 'sha256-sgjVgYxt3aT8n5krqAnjY6CWTZga11jhb+KqZZq8EmI=' 'sha256-9w5fzIUuIyzu59YFI8+LpyKIUCpJGxKC5nJrpLyAzHY=' 'sha256-pv09QxXLe4Tjh+g/fZAHSJ532N/GOM8Uu4SeHY/IaDc=' 'sha256-KEnrli1zC7z2iOAnPvwGBLOZr9W5U8j7odJfhF04GJE='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZP6xc3GXpm2M+f5PkEEAv6ST1J66cnIsNtpGCh2M3CM=' 'sha256-sgjVgYxt3aT8n5krqAnjY6CWTZga11jhb+KqZZq8EmI=' 'sha256-9w5fzIUuIyzu59YFI8+LpyKIUCpJGxKC5nJrpLyAzHY=' 'sha256-pv09QxXLe4Tjh+g/fZAHSJ532N/GOM8Uu4SeHY/IaDc=' 'sha256-0M7GPpZjyXcOTqm3Fn7OtSszD1mIshA/k9HB0WaZN6A='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vachak Voice</title>
@@ -1498,7 +1498,7 @@ var Pack = (function () {
     var v = catalog[id], onnx, cfg;
     Object.keys(v.files).forEach(function (k) { if (!SAFE_PATH.test(k)) return; if (/\.onnx$/.test(k)) onnx = k; else if (/\.onnx\.json$/.test(k)) cfg = k; });
     if (!onnx || !cfg) throw new Error('This voice entry is not valid.');
-    return { onnx: origin + onnx, cfg: origin + cfg, size: (v.files[onnx] && v.files[onnx].size_bytes) || 63e6 };
+    return { onnx: origin + onnx, cfg: origin + cfg, size: (v.files[onnx] && v.files[onnx].size_bytes) || 63e6, onnxMd5: v.files[onnx] && v.files[onnx].md5_digest, cfgMd5: v.files[cfg] && v.files[cfg].md5_digest };
   }
   function list(kind) {
     return Object.keys(catalog || {}).filter(function (k) { var q = catalog[k].quality; return SAFE_ID.test(k) && catalog[k].files && k.indexOf(kind === 'en' ? 'en_' : 'hi_') === 0 && q !== 'x_low' && q !== 'low'; }).sort();
@@ -1514,13 +1514,40 @@ var Pack = (function () {
     if (!S.pVoiceEn || en.indexOf(S.pVoiceEn) < 0) S.pVoiceEn = en.filter(function (k) { return /lessac|jenny|alba/.test(k) && /medium/.test(k); })[0] || en[0] || '';
   }
   async function cacheOpen() { try { return await caches.open(CACHE); } catch (e) { return null; } }
-  async function fetchCached(url, onbytes, discard) {
+  /* MD5 (the voice list publishes MD5 digests; the browser's crypto.subtle has no MD5). Input: Uint8Array. Output: hex. */
+  function md5hex(u8) {
+    var K = [], S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], i, n = u8.length;
+    for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+    var total = (((n + 8) >>> 6) + 1) << 6, buf = new Uint8Array(total); buf.set(u8); buf[n] = 0x80;
+    var dv = new DataView(buf.buffer); dv.setUint32(total - 8, (n << 3) >>> 0, true); dv.setUint32(total - 4, Math.floor(n / 536870912), true);
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476, M = new Array(16);
+    for (var off = 0; off < total; off += 64) {
+      for (i = 0; i < 16; i++) M[i] = dv.getUint32(off + i * 4, true);
+      var A = a0, B = b0, C = c0, D = d0, F, g;
+      for (i = 0; i < 64; i++) {
+        if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) & 15; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; } else { F = C ^ (B | ~D); g = (7 * i) & 15; }
+        F = (F + A + K[i] + M[g]) | 0; A = D; D = C; C = B; var sh = S[(i >> 4) * 4 + (i & 3)]; B = (B + ((F << sh) | (F >>> (32 - sh)))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    var o = new Uint8Array(16), ov = new DataView(o.buffer); ov.setUint32(0, a0, true); ov.setUint32(4, b0, true); ov.setUint32(8, c0, true); ov.setUint32(12, d0, true);
+    var h = ''; for (i = 0; i < 16; i++) h += (o[i] < 16 ? '0' : '') + o[i].toString(16); return h;
+  }
+  /* A downloaded voice file must match the digest in the voice list for the pinned version. If it does not, it is thrown away and never saved. */
+  async function verifyMd5(blob, want) {
+    if (!want) return;
+    var got = md5hex(new Uint8Array(await blob.arrayBuffer()));
+    if (got !== String(want).toLowerCase()) throw new Error('A voice file failed its safety check, so it was not saved. Try again later.');
+  }
+  async function fetchCached(url, onbytes, discard, md5) {
     var c = await cacheOpen(), hit = c && await c.match(url);
     if (hit) { if (discard) { if (onbytes) onbytes(+hit.headers.get('content-length') || 0); return null; } var b0 = await hit.blob(); if (onbytes) onbytes(b0.size); return b0; }
     var r = await fetch(url); if (!r.ok) throw new Error('Download failed (' + r.status + ')');
     var rd = r.body && r.body.getReader(), chunks = [];
     if (rd) { for (;;) { var st = await rd.read(); if (st.done) break; chunks.push(st.value); if (onbytes) onbytes(st.value.length); } }
     var blob = rd ? new Blob(chunks) : await r.blob();
+    await verifyMd5(blob, md5);
     if (c) { try { await c.put(url, new Response(blob, { headers: { 'content-length': String(blob.size), 'content-type': r.headers.get('content-type') || guessType(url) } })); } catch (e) {} }
     return discard ? null : blob;
   }
@@ -1534,8 +1561,8 @@ var Pack = (function () {
   async function voice(id, onbytes) {
     if (mem[id]) return mem[id];
     await loadCatalog(); var f = files(id);
-    var cfg = JSON.parse(await (await fetchCached(f.cfg)).text());
-    var blob = await fetchCached(f.onnx, onbytes);
+    var cfg = JSON.parse(await (await fetchCached(f.cfg, null, false, f.cfgMd5)).text());
+    var blob = await fetchCached(f.onnx, onbytes, false, f.onnxMd5);
     return (mem[id] = [cfg, URL.createObjectURL(blob)]);
   }
   async function installed(id) {
@@ -2223,7 +2250,7 @@ function viewHome() {
       (b[4] > 0 ? '<span class="pbar" aria-hidden="true"><i style="width:' + Math.round(b[4]) + '%"></i></span>' : '') + '</span></button>';
   }).join('') + '</div>';
   h += '<div class="h-quick"><button type="button" class="h-chip" data-act="saved">Bookmarks and highlights</button><button type="button" class="h-chip" data-act="paste">Paste text</button>' + (DOC ? '<button type="button" class="h-chip" data-act="searchbook">Search this book</button>' : '') + '</div></div>';
-  return h.slice(0, -6) + '<p class="h-foot" style="text-align:center">Build 01bf67c · screen ' + innerWidth + '×' + innerHeight + '</p></div>';
+  return h.slice(0, -6) + '<p class="h-foot" style="text-align:center">Build 7693aa9 · screen ' + innerWidth + '×' + innerHeight + '</p></div>';
 }
 function viewGita() {
   var h = '<div class="h-wrap">' + hHead({ back: true, title: 'भगवद् गीता', lang: 'hi', sub: '18 chapters · 701 verses' }), g = PROG.gita, p = store.get('pos.gita', null);
@@ -3046,6 +3073,15 @@ async function gotoVerse(ch, no) {
    rule-based matching below, so there is no AI model, no token cost and no usage limit. */
 var VX = (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  /* Offline voice: newer Chrome/Edge can recognise on the device once a language pack is installed.
+     LOCAL.st: 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'none' (not supported) | '?' (unknown) */
+  var SRX = window.SpeechRecognition || SR, LOCAL = { st: '?' };
+  function checkLocal() {
+    if (!SRX || typeof SRX.available !== 'function') { LOCAL.st = 'none'; return; }
+    try { Promise.resolve(SRX.available({ langs: ['hi-IN'], processLocally: true })).then(function (x) { LOCAL.st = String(x); }, function () { LOCAL.st = 'none'; }); } catch (e) { LOCAL.st = 'none'; }
+  }
+  function isOffline() { return navigator.onLine === false; }
+  function useLocal() { return isOffline() && LOCAL.st === 'available'; }
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var userStop = false;
   var BRAVE = !!(navigator.brave && navigator.brave.isBrave);
@@ -3399,6 +3435,15 @@ var VX = (function () {
     switch (cmd.type) {
       case 'yes': { var p = pending; pending = null; if (p) return run(p, 1); return; }
       case 'no': pending = null; show(L('ठीक है। फिर से बोलिए।', 'Okay. Please say it again.'), '', CHIPS(), 7000); await say(L('ठीक है, फिर से बोलिए।', 'Okay, please say it again.')); return;
+      case 'installLocal': {
+        if (!SRX || typeof SRX.install !== 'function') { show(L('यह ब्राउज़र ऑफ़लाइन आवाज़ नहीं जानता', 'This browser has no offline voice'), L('Chrome या Edge का नया संस्करण आज़माइए। इंटरनेट के साथ आवाज़ चलती है।', 'Try a recent Chrome or Edge. Voice works with internet.'), CHIPS(), 10000); return; }
+        if (isOffline()) { show(L('डाउनलोड के लिए इंटरनेट चाहिए', 'Downloading needs internet'), L('इंटरनेट चालू करके फिर दबाइए।', 'Turn internet on and try again.'), null, 8000); return; }
+        show(L('ऑफ़लाइन आवाज़ डाउनलोड हो रही है…', 'Downloading offline voice…'), L('थोड़ा रुकिए।', 'Please wait.'), null);
+        var ok = false; try { ok = await SRX.install({ langs: ['hi-IN'], processLocally: true }); } catch (e) { ok = false; }
+        checkLocal(); await new Promise(function (z) { setTimeout(z, 600); });
+        show(ok ? L('ऑफ़लाइन आवाज़ तैयार है', 'Offline voice is ready') : L('ऑफ़लाइन हिंदी आवाज़ नहीं मिली', 'Offline Hindi voice is not available'), ok ? L('अब इंटरनेट बंद होने पर भी बोलकर चला सकते हैं।', 'Voice commands now work without internet.') : L('आपके ब्राउज़र या फ़ोन पर यह सुविधा शायद उपलब्ध नहीं। इंटरनेट के साथ आवाज़ चलती रहेगी।', 'Your browser or phone may not support it. Voice still works with internet.'), null, 9000);
+        return;
+      }
       case 'sleep': setHands(false); return;
       case 'hands': primeBeep(); setHands(!S.handsFree); return;
       case 'gita': {
@@ -3520,7 +3565,7 @@ var VX = (function () {
 
   /* ================= listening ================= */
   var rec = null, mode = 'off', fails = 0, safetyT = 0, gotResult = false, awaiting = false, awaitT = 0, restartT = 0, netFails = 0;
-  function makeRec(continuous) { var r = new SR(); r.lang = (!continuous && fails % 2 === 1) ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
+  function makeRec(continuous) { var r = new SR(); if (useLocal()) { try { r.processLocally = true; } catch (e) {} } r.lang = (!continuous && fails % 2 === 1) ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
   function killRec() { if (rec) { rec.onresult = rec.onerror = rec.onend = null; try { rec.abort(); } catch (e) {} rec = null; } }
   function alts(r) { var a = []; for (var i = 0; i < r.length; i++) a.push({ t: r[i].transcript, c: r[i].confidence }); return a; }
 
@@ -3545,6 +3590,10 @@ var VX = (function () {
     if (cmd) run(cmd, 0); else failed(heard);
   }
   function permissionMsg() { show(L('माइक की अनुमति दीजिए', 'Please allow the microphone'), L('ब्राउज़र के पता-बार में माइक की अनुमति चालू करें। तब तक नीचे से चुनिए।', 'Turn on microphone access in the browser address bar. Meanwhile, pick one below.'), CHIPS()); say(L('माइक की अनुमति दीजिए।', 'Please allow the microphone.')); }
+  function offlineMsg() {
+    show(L('इंटरनेट नहीं है', 'No internet'), L('इस ब्राउज़र में आवाज़ पहचानने के लिए इंटरनेट चाहिए। पढ़ना और बटन बिना इंटरनेट चलते हैं। नीचे से चुनिए।', 'Voice commands need internet in this browser. Reading and the buttons still work offline. Pick one below.'), CHIPS(), 15000);
+    try { say(L('इंटरनेट नहीं है। नीचे से चुनिए।', 'No internet. Please use the buttons.')); } catch (e) {}
+  }
   function noSR() { show(L('इस ब्राउज़र में बोलकर चलाना उपलब्ध नहीं है', 'Voice commands are not available in this browser'), L('Chrome या Edge में खोलिए। पढ़ना और बटन यहाँ भी चलते हैं।', 'Open in Chrome or Edge. Reading and buttons still work here.'), CHIPS()); }
 
   /* ---- tap mode: one command per press ---- */
@@ -3553,6 +3602,7 @@ var VX = (function () {
   function listenOnce(isFollowUp) {
     if (!SR) return noSR();
     if (BRAVE) return braveMsg();
+    if (isOffline() && !useLocal()) return offlineMsg();
     if (mode === 'once' && !isFollowUp) { userStop = true; stopOnce(); hide(); return; }
     userStop = false;
     if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); try { stopAudio(); } catch (e) {} }
@@ -3570,6 +3620,7 @@ var VX = (function () {
       var err = e.error; gotResult = true; stopOnce();
       if (err === 'aborted') { if (!userStop) show(L('माइक बीच में बंद हो गया', 'The mic was interrupted'), L('माइक फिर से दबाइए। फ़ोन पर कोई और ऐप माइक इस्तेमाल न कर रहा हो।', 'Press the mic again. Make sure no other app is using the mic.') + errNote(err), CHIPS(), 10000); return; }
       if (err === 'no-speech') failed('');
+      else if (err === 'service-not-allowed' && useLocal()) show(L('ऑफ़लाइन आवाज़ तैयार नहीं है', 'Offline voice is not ready'), L('सेटिंग्स में “ऑफ़लाइन आवाज़ डाउनलोड करें” दबाइए (इंटरनेट चाहिए)।', 'Open Settings and press “Download offline voice” (needs internet).'), CHIPS(), 12000);
       else if (err === 'not-allowed' || err === 'service-not-allowed') permissionMsg();
       else if (err === 'audio-capture') show(L('माइक नहीं मिला', 'No microphone found'), L('माइक्रोफ़ोन जोड़िए, या नीचे से चुनिए।', 'Connect a microphone, or pick one below.'), CHIPS());
       else if (err === 'network') { show(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए', 'Voice commands need internet'), L('पढ़ना बिना इंटरनेट चलता है। तब तक नीचे से चुनिए।', 'Reading works offline. Meanwhile, pick one below.'), CHIPS()); say(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए।', 'Voice commands need internet.')); }
@@ -3610,6 +3661,7 @@ var VX = (function () {
   function startHands() {
     if (!SR) { noSR(); return; }
     if (BRAVE) { braveMsg(); return; }
+    if (isOffline() && !useLocal()) { offlineMsg(); return; }
     if (mode === 'once') stopOnce();
     if (mode === 'hands' && rec) return;
     killRec(); mode = 'hands';
@@ -3693,6 +3745,7 @@ var VX = (function () {
     return '<div class="group"><h3>' + L('बोलकर चलाना', 'Voice commands') + '</h3>' +
       '<div class="row"><span class="lab">' + L('ऐप की भाषा', 'App language') + '</span>' + seg('segAppLang', [['hi', 'हिन्दी'], ['en', 'English']], S.appLang) +
       '<span class="hint">' + L('जवाब और बटन हिन्दी में। आदेश हिन्दी या अंग्रेज़ी, दोनों में दे सकते हैं। किताबों का पाठ अपनी भाषा में ही रहता है।', 'Replies and buttons in English. You can give commands in English or Hindi. Book text stays in its own language.') + '</span></div>' +
+      '<div class="row"><button class="btn" type="button" id="vxLocal">' + L('ऑफ़लाइन आवाज़ डाउनलोड करें', 'Download offline voice') + '</button><span class="hint">' + L('एक बार इंटरनेट से डाउनलोड करें; फिर इंटरनेट बंद होने पर भी बोलकर चला सकेंगे (नए Chrome/Edge में ही चलता है)।', 'Download once with internet; then voice commands can work without it (only in recent Chrome or Edge).') + '</span></div>' +
       '<div class="row"><label class="toggle"><input type="checkbox" id="vxHands"' + (S.handsFree ? ' checked' : '') + '>' + L('हैंड्स-फ़्री: “वाचक” बोलकर जगाएँ', 'Hands-free: wake it by saying “Vachak”') + '</label>' +
       '<span class="hint">' + L('माइक चालू रहता है, पर सिर्फ़ “वाचक” सुनकर ही कुछ करता है। जैसे: “वाचक, धीरे पढ़ो”, “वाचक, रुको”। बंद करने के लिए: “वाचक, सुनना बंद करो”। Chrome या Edge में चलता है।', 'The mic stays on but acts only after it hears “Vachak”. Example: “Vachak, read slowly”, “Vachak, stop”. To turn off: “Vachak, stop listening”. Works in Chrome or Edge.') + '</span></div></div>';
   }
@@ -3706,10 +3759,13 @@ var VX = (function () {
       buildSettings();
     });
     document.getElementById('vxHands').onchange = function (e) { setHands(e.target.checked); };
+    var lb = document.getElementById('vxLocal'); if (lb) lb.onclick = function () { closeAll(); run({ type: 'installLocal' }, 1); };
   }
 
   /* ================= start ================= */
-  applyUiLang();
+  applyUiLang(); if (isOffline()) checkLocal();
+  window.addEventListener('offline', function () { checkLocal(); if (mode === 'hands') { stopHands(); } });
+  window.addEventListener('online', function () { if (S.handsFree && SR && mode === 'off') setTimeout(startHands, 400); });
   if (S.handsFree && SR) setTimeout(startHands, 600);
   if (!store.get('vxSeen', false)) {
     store.set('vxSeen', true);

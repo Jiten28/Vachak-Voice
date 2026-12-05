@@ -1368,7 +1368,7 @@ var Pack = (function () {
     var v = catalog[id], onnx, cfg;
     Object.keys(v.files).forEach(function (k) { if (!SAFE_PATH.test(k)) return; if (/\.onnx$/.test(k)) onnx = k; else if (/\.onnx\.json$/.test(k)) cfg = k; });
     if (!onnx || !cfg) throw new Error('This voice entry is not valid.');
-    return { onnx: origin + onnx, cfg: origin + cfg, size: (v.files[onnx] && v.files[onnx].size_bytes) || 63e6 };
+    return { onnx: origin + onnx, cfg: origin + cfg, size: (v.files[onnx] && v.files[onnx].size_bytes) || 63e6, onnxMd5: v.files[onnx] && v.files[onnx].md5_digest, cfgMd5: v.files[cfg] && v.files[cfg].md5_digest };
   }
   function list(kind) {
     return Object.keys(catalog || {}).filter(function (k) { var q = catalog[k].quality; return SAFE_ID.test(k) && catalog[k].files && k.indexOf(kind === 'en' ? 'en_' : 'hi_') === 0 && q !== 'x_low' && q !== 'low'; }).sort();
@@ -1384,13 +1384,40 @@ var Pack = (function () {
     if (!S.pVoiceEn || en.indexOf(S.pVoiceEn) < 0) S.pVoiceEn = en.filter(function (k) { return /lessac|jenny|alba/.test(k) && /medium/.test(k); })[0] || en[0] || '';
   }
   async function cacheOpen() { try { return await caches.open(CACHE); } catch (e) { return null; } }
-  async function fetchCached(url, onbytes, discard) {
+  /* MD5 (the voice list publishes MD5 digests; the browser's crypto.subtle has no MD5). Input: Uint8Array. Output: hex. */
+  function md5hex(u8) {
+    var K = [], S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], i, n = u8.length;
+    for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+    var total = (((n + 8) >>> 6) + 1) << 6, buf = new Uint8Array(total); buf.set(u8); buf[n] = 0x80;
+    var dv = new DataView(buf.buffer); dv.setUint32(total - 8, (n << 3) >>> 0, true); dv.setUint32(total - 4, Math.floor(n / 536870912), true);
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476, M = new Array(16);
+    for (var off = 0; off < total; off += 64) {
+      for (i = 0; i < 16; i++) M[i] = dv.getUint32(off + i * 4, true);
+      var A = a0, B = b0, C = c0, D = d0, F, g;
+      for (i = 0; i < 64; i++) {
+        if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) & 15; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; } else { F = C ^ (B | ~D); g = (7 * i) & 15; }
+        F = (F + A + K[i] + M[g]) | 0; A = D; D = C; C = B; var sh = S[(i >> 4) * 4 + (i & 3)]; B = (B + ((F << sh) | (F >>> (32 - sh)))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    var o = new Uint8Array(16), ov = new DataView(o.buffer); ov.setUint32(0, a0, true); ov.setUint32(4, b0, true); ov.setUint32(8, c0, true); ov.setUint32(12, d0, true);
+    var h = ''; for (i = 0; i < 16; i++) h += (o[i] < 16 ? '0' : '') + o[i].toString(16); return h;
+  }
+  /* A downloaded voice file must match the digest in the voice list for the pinned version. If it does not, it is thrown away and never saved. */
+  async function verifyMd5(blob, want) {
+    if (!want) return;
+    var got = md5hex(new Uint8Array(await blob.arrayBuffer()));
+    if (got !== String(want).toLowerCase()) throw new Error('A voice file failed its safety check, so it was not saved. Try again later.');
+  }
+  async function fetchCached(url, onbytes, discard, md5) {
     var c = await cacheOpen(), hit = c && await c.match(url);
     if (hit) { if (discard) { if (onbytes) onbytes(+hit.headers.get('content-length') || 0); return null; } var b0 = await hit.blob(); if (onbytes) onbytes(b0.size); return b0; }
     var r = await fetch(url); if (!r.ok) throw new Error('Download failed (' + r.status + ')');
     var rd = r.body && r.body.getReader(), chunks = [];
     if (rd) { for (;;) { var st = await rd.read(); if (st.done) break; chunks.push(st.value); if (onbytes) onbytes(st.value.length); } }
     var blob = rd ? new Blob(chunks) : await r.blob();
+    await verifyMd5(blob, md5);
     if (c) { try { await c.put(url, new Response(blob, { headers: { 'content-length': String(blob.size), 'content-type': r.headers.get('content-type') || guessType(url) } })); } catch (e) {} }
     return discard ? null : blob;
   }
@@ -1404,8 +1431,8 @@ var Pack = (function () {
   async function voice(id, onbytes) {
     if (mem[id]) return mem[id];
     await loadCatalog(); var f = files(id);
-    var cfg = JSON.parse(await (await fetchCached(f.cfg)).text());
-    var blob = await fetchCached(f.onnx, onbytes);
+    var cfg = JSON.parse(await (await fetchCached(f.cfg, null, false, f.cfgMd5)).text());
+    var blob = await fetchCached(f.onnx, onbytes, false, f.onnxMd5);
     return (mem[id] = [cfg, URL.createObjectURL(blob)]);
   }
   async function installed(id) {

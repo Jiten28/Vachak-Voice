@@ -8,6 +8,15 @@
    rule-based matching below, so there is no AI model, no token cost and no usage limit. */
 var VX = (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  /* Offline voice: newer Chrome/Edge can recognise on the device once a language pack is installed.
+     LOCAL.st: 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'none' (not supported) | '?' (unknown) */
+  var SRX = window.SpeechRecognition || SR, LOCAL = { st: '?' };
+  function checkLocal() {
+    if (!SRX || typeof SRX.available !== 'function') { LOCAL.st = 'none'; return; }
+    try { Promise.resolve(SRX.available({ langs: ['hi-IN'], processLocally: true })).then(function (x) { LOCAL.st = String(x); }, function () { LOCAL.st = 'none'; }); } catch (e) { LOCAL.st = 'none'; }
+  }
+  function isOffline() { return navigator.onLine === false; }
+  function useLocal() { return isOffline() && LOCAL.st === 'available'; }
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var userStop = false;
   var BRAVE = !!(navigator.brave && navigator.brave.isBrave);
@@ -361,6 +370,15 @@ var VX = (function () {
     switch (cmd.type) {
       case 'yes': { var p = pending; pending = null; if (p) return run(p, 1); return; }
       case 'no': pending = null; show(L('ठीक है। फिर से बोलिए।', 'Okay. Please say it again.'), '', CHIPS(), 7000); await say(L('ठीक है, फिर से बोलिए।', 'Okay, please say it again.')); return;
+      case 'installLocal': {
+        if (!SRX || typeof SRX.install !== 'function') { show(L('यह ब्राउज़र ऑफ़लाइन आवाज़ नहीं जानता', 'This browser has no offline voice'), L('Chrome या Edge का नया संस्करण आज़माइए। इंटरनेट के साथ आवाज़ चलती है।', 'Try a recent Chrome or Edge. Voice works with internet.'), CHIPS(), 10000); return; }
+        if (isOffline()) { show(L('डाउनलोड के लिए इंटरनेट चाहिए', 'Downloading needs internet'), L('इंटरनेट चालू करके फिर दबाइए।', 'Turn internet on and try again.'), null, 8000); return; }
+        show(L('ऑफ़लाइन आवाज़ डाउनलोड हो रही है…', 'Downloading offline voice…'), L('थोड़ा रुकिए।', 'Please wait.'), null);
+        var ok = false; try { ok = await SRX.install({ langs: ['hi-IN'], processLocally: true }); } catch (e) { ok = false; }
+        checkLocal(); await new Promise(function (z) { setTimeout(z, 600); });
+        show(ok ? L('ऑफ़लाइन आवाज़ तैयार है', 'Offline voice is ready') : L('ऑफ़लाइन हिंदी आवाज़ नहीं मिली', 'Offline Hindi voice is not available'), ok ? L('अब इंटरनेट बंद होने पर भी बोलकर चला सकते हैं।', 'Voice commands now work without internet.') : L('आपके ब्राउज़र या फ़ोन पर यह सुविधा शायद उपलब्ध नहीं। इंटरनेट के साथ आवाज़ चलती रहेगी।', 'Your browser or phone may not support it. Voice still works with internet.'), null, 9000);
+        return;
+      }
       case 'sleep': setHands(false); return;
       case 'hands': primeBeep(); setHands(!S.handsFree); return;
       case 'gita': {
@@ -482,7 +500,7 @@ var VX = (function () {
 
   /* ================= listening ================= */
   var rec = null, mode = 'off', fails = 0, safetyT = 0, gotResult = false, awaiting = false, awaitT = 0, restartT = 0, netFails = 0;
-  function makeRec(continuous) { var r = new SR(); r.lang = (!continuous && fails % 2 === 1) ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
+  function makeRec(continuous) { var r = new SR(); if (useLocal()) { try { r.processLocally = true; } catch (e) {} } r.lang = (!continuous && fails % 2 === 1) ? 'en-IN' : 'hi-IN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = continuous; return r; }
   function killRec() { if (rec) { rec.onresult = rec.onerror = rec.onend = null; try { rec.abort(); } catch (e) {} rec = null; } }
   function alts(r) { var a = []; for (var i = 0; i < r.length; i++) a.push({ t: r[i].transcript, c: r[i].confidence }); return a; }
 
@@ -507,6 +525,10 @@ var VX = (function () {
     if (cmd) run(cmd, 0); else failed(heard);
   }
   function permissionMsg() { show(L('माइक की अनुमति दीजिए', 'Please allow the microphone'), L('ब्राउज़र के पता-बार में माइक की अनुमति चालू करें। तब तक नीचे से चुनिए।', 'Turn on microphone access in the browser address bar. Meanwhile, pick one below.'), CHIPS()); say(L('माइक की अनुमति दीजिए।', 'Please allow the microphone.')); }
+  function offlineMsg() {
+    show(L('इंटरनेट नहीं है', 'No internet'), L('इस ब्राउज़र में आवाज़ पहचानने के लिए इंटरनेट चाहिए। पढ़ना और बटन बिना इंटरनेट चलते हैं। नीचे से चुनिए।', 'Voice commands need internet in this browser. Reading and the buttons still work offline. Pick one below.'), CHIPS(), 15000);
+    try { say(L('इंटरनेट नहीं है। नीचे से चुनिए।', 'No internet. Please use the buttons.')); } catch (e) {}
+  }
   function noSR() { show(L('इस ब्राउज़र में बोलकर चलाना उपलब्ध नहीं है', 'Voice commands are not available in this browser'), L('Chrome या Edge में खोलिए। पढ़ना और बटन यहाँ भी चलते हैं।', 'Open in Chrome or Edge. Reading and buttons still work here.'), CHIPS()); }
 
   /* ---- tap mode: one command per press ---- */
@@ -515,6 +537,7 @@ var VX = (function () {
   function listenOnce(isFollowUp) {
     if (!SR) return noSR();
     if (BRAVE) return braveMsg();
+    if (isOffline() && !useLocal()) return offlineMsg();
     if (mode === 'once' && !isFollowUp) { userStop = true; stopOnce(); hide(); return; }
     userStop = false;
     if (!isFollowUp) { wasPlaying = P.playing; if (P.playing) pause(); try { stopAudio(); } catch (e) {} }
@@ -532,6 +555,7 @@ var VX = (function () {
       var err = e.error; gotResult = true; stopOnce();
       if (err === 'aborted') { if (!userStop) show(L('माइक बीच में बंद हो गया', 'The mic was interrupted'), L('माइक फिर से दबाइए। फ़ोन पर कोई और ऐप माइक इस्तेमाल न कर रहा हो।', 'Press the mic again. Make sure no other app is using the mic.') + errNote(err), CHIPS(), 10000); return; }
       if (err === 'no-speech') failed('');
+      else if (err === 'service-not-allowed' && useLocal()) show(L('ऑफ़लाइन आवाज़ तैयार नहीं है', 'Offline voice is not ready'), L('सेटिंग्स में “ऑफ़लाइन आवाज़ डाउनलोड करें” दबाइए (इंटरनेट चाहिए)।', 'Open Settings and press “Download offline voice” (needs internet).'), CHIPS(), 12000);
       else if (err === 'not-allowed' || err === 'service-not-allowed') permissionMsg();
       else if (err === 'audio-capture') show(L('माइक नहीं मिला', 'No microphone found'), L('माइक्रोफ़ोन जोड़िए, या नीचे से चुनिए।', 'Connect a microphone, or pick one below.'), CHIPS());
       else if (err === 'network') { show(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए', 'Voice commands need internet'), L('पढ़ना बिना इंटरनेट चलता है। तब तक नीचे से चुनिए।', 'Reading works offline. Meanwhile, pick one below.'), CHIPS()); say(L('आवाज़ पहचानने के लिए इंटरनेट चाहिए।', 'Voice commands need internet.')); }
@@ -572,6 +596,7 @@ var VX = (function () {
   function startHands() {
     if (!SR) { noSR(); return; }
     if (BRAVE) { braveMsg(); return; }
+    if (isOffline() && !useLocal()) { offlineMsg(); return; }
     if (mode === 'once') stopOnce();
     if (mode === 'hands' && rec) return;
     killRec(); mode = 'hands';
@@ -655,6 +680,7 @@ var VX = (function () {
     return '<div class="group"><h3>' + L('बोलकर चलाना', 'Voice commands') + '</h3>' +
       '<div class="row"><span class="lab">' + L('ऐप की भाषा', 'App language') + '</span>' + seg('segAppLang', [['hi', 'हिन्दी'], ['en', 'English']], S.appLang) +
       '<span class="hint">' + L('जवाब और बटन हिन्दी में। आदेश हिन्दी या अंग्रेज़ी, दोनों में दे सकते हैं। किताबों का पाठ अपनी भाषा में ही रहता है।', 'Replies and buttons in English. You can give commands in English or Hindi. Book text stays in its own language.') + '</span></div>' +
+      '<div class="row"><button class="btn" type="button" id="vxLocal">' + L('ऑफ़लाइन आवाज़ डाउनलोड करें', 'Download offline voice') + '</button><span class="hint">' + L('एक बार इंटरनेट से डाउनलोड करें; फिर इंटरनेट बंद होने पर भी बोलकर चला सकेंगे (नए Chrome/Edge में ही चलता है)।', 'Download once with internet; then voice commands can work without it (only in recent Chrome or Edge).') + '</span></div>' +
       '<div class="row"><label class="toggle"><input type="checkbox" id="vxHands"' + (S.handsFree ? ' checked' : '') + '>' + L('हैंड्स-फ़्री: “वाचक” बोलकर जगाएँ', 'Hands-free: wake it by saying “Vachak”') + '</label>' +
       '<span class="hint">' + L('माइक चालू रहता है, पर सिर्फ़ “वाचक” सुनकर ही कुछ करता है। जैसे: “वाचक, धीरे पढ़ो”, “वाचक, रुको”। बंद करने के लिए: “वाचक, सुनना बंद करो”। Chrome या Edge में चलता है।', 'The mic stays on but acts only after it hears “Vachak”. Example: “Vachak, read slowly”, “Vachak, stop”. To turn off: “Vachak, stop listening”. Works in Chrome or Edge.') + '</span></div></div>';
   }
@@ -668,10 +694,13 @@ var VX = (function () {
       buildSettings();
     });
     document.getElementById('vxHands').onchange = function (e) { setHands(e.target.checked); };
+    var lb = document.getElementById('vxLocal'); if (lb) lb.onclick = function () { closeAll(); run({ type: 'installLocal' }, 1); };
   }
 
   /* ================= start ================= */
-  applyUiLang();
+  applyUiLang(); if (isOffline()) checkLocal();
+  window.addEventListener('offline', function () { checkLocal(); if (mode === 'hands') { stopHands(); } });
+  window.addEventListener('online', function () { if (S.handsFree && SR && mode === 'off') setTimeout(startHands, 400); });
   if (S.handsFree && SR) setTimeout(startHands, 600);
   if (!store.get('vxSeen', false)) {
     store.set('vxSeen', true);
