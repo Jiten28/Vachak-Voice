@@ -278,6 +278,7 @@ Stories live in `src/stories.py`, `src/stories_long.py`, `src/stories_night.py`,
 ## Author
 
 Created and maintained by **Jiten Kumar**, AI/ML Engineer and Data Scientist, Hyderabad, India.
+
 GitHub: [Jiten28](https://github.com/Jiten28) · Live app: https://vachak-voice.netlify.app/ · Repository: https://github.com/Jiten28/Vachak-Voice · Original reader: https://github.com/Jiten28/Vachak
 
 The stories on the shelf are original retellings written for this project. Please keep this credit if you fork or reuse the project.
