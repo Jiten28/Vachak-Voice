@@ -13,6 +13,8 @@ var VX = (function () {
   var BRAVE = !!(navigator.brave && navigator.brave.isBrave);
   function braveMsg() { show(L('Brave में बोलकर चलाना काम नहीं करता', 'Voice commands do not work in Brave'), L('Brave, Google की आवाज़-पहचान सेवा बंद रखता है। Chrome या Edge में खोलिए। पढ़ना और बटन यहाँ भी चलते हैं।', 'Brave turns off the speech service browsers use. Open this in Chrome or Edge. Reading and buttons still work here.'), CHIPS()); }
   var vx = { box: $('#vx'), state: $('#vxState'), heard: $('#vxHeard'), chips: $('#vxChips'), close: $('#vxClose'), mic: $('#micBtn') };
+  var mic2 = $('#micHome'), mics = [vx.mic, mic2].filter(Boolean);
+  (function () { var hm = $('#home'); if (!hm || !mic2) return; var sync = function () { mic2.hidden = hm.hidden; }; sync(); new MutationObserver(sync).observe(hm, { attributes: true, attributeFilter: ['hidden'] }); })();
   function EN() { return S.appLang === 'en'; }
   function L(hi, en) { return EN() ? en : hi; }
 
@@ -301,8 +303,8 @@ var VX = (function () {
     if (autoHide) hideT = setTimeout(hide, autoHide);
   }
   function hide() { clearTimeout(hideT); vx.box.hidden = true; }
-  function setMic(on) { vx.mic.classList.toggle('on', on); vx.mic.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-  function setArmed(on) { vx.mic.classList.toggle('armed', on); vx.mic.title = on ? L('हैंड्स-फ़्री चालू: “वाचक” बोलिए · दबाकर रखें तो बंद', 'Hands-free on: say “Vachak” · press and hold to turn off') : L('बोलकर चलाएँ (M) · दबाकर रखें तो हैंड्स-फ़्री', 'Speak a command (M) · press and hold for hands-free'); }
+  function setMic(on) { mics.forEach(function (m) { m.classList.toggle('on', on); m.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+  function setArmed(on) { mics.forEach(function (m) { m.classList.toggle('armed', on); m.title = on ? L('हैंड्स-फ़्री चालू: “वाचक” बोलिए · दबाकर रखें तो बंद', 'Hands-free on: say “Vachak” · press and hold to turn off') : L('बोलकर चलाएँ (M) · दबाकर रखें तो हैंड्स-फ़्री', 'Speak a command (M) · press and hold for hands-free'); }); }
 
   /* ================= doing the command ================= */
   var wasPlaying = false;
@@ -315,7 +317,7 @@ var VX = (function () {
   function closeAll() { try { closePop(); } catch (e) {} closePanel(); closeRail(); }
   function resumeIf(was) { if (was && DOC && !P.playing) play(); }
   function pickStory(words, lang, len) {
-    var all = (window.STORIES || []).filter(function (b) { return (b.cat || 'story') === 'story'; }), best = null, bs = 0;
+    var all = (window.LIBRARY || []).filter(function (b) { return (b.cat || 'story') === 'story'; }), best = null, bs = 0;
     var skip = W.story.concat(W.play, W.langHi, W.langEn, W.langBn, W.short, W.long, ['कोई', 'एक', 'koi', 'ek', 'tell', 'me', 'the', 'की', 'का', 'के', 'और', 'sunao', 'में']);
     all.forEach(function (b) {
       var tt = norm(b.title + ' ' + (b.sub || '')).split(' '), sc = 0;
@@ -362,7 +364,7 @@ var VX = (function () {
       case 'sleep': setHands(false); return;
       case 'hands': primeBeep(); setHands(!S.handsFree); return;
       case 'gita': {
-        var G = window.GITA;
+        var G = window.GITA_INDEX;
         if (cmd.lang && cmd.lang !== 'sa') { show(L('गीता अभी संस्कृत में है', 'The Gita is in Sanskrit for now'), L(lname(cmd.lang) + ' अर्थ जल्द आएगा', lname(cmd.lang) + ' meaning is coming soon'), null, 3000); await say(L('गीता अभी संस्कृत में है।', 'The Gita is in Sanskrit for now.')); }
         if ((cmd.ch === null || cmd.ch === undefined) && cmd.sl) cmd.ch = (DOC && DOC.kind === 'gita') ? P.page : 1;
         if (cmd.ch === null || cmd.ch === undefined) {
@@ -374,7 +376,7 @@ var VX = (function () {
           show(L('गीता में ' + G.length + ' अध्याय हैं', 'The Gita has ' + G.length + ' chapters'), L('1 से ' + G.length + ' के बीच कोई अध्याय बोलिए', 'Say a chapter from 1 to ' + G.length), CHIPS(), 8000);
           await say(L('गीता में अठारह अध्याय हैं। एक से अठारह के बीच कोई अध्याय बोलिए।', 'The Gita has 18 chapters. Please say a chapter from 1 to 18.')); return;
         }
-        var chap = G[cmd.ch - 1], max = chap.v[chap.v.length - 1][0];
+        var chap = G[cmd.ch - 1], max = chap.count;
         if (cmd.sl !== null && cmd.sl !== undefined) {
           if (cmd.sl < 1 || cmd.sl > max) {
             show(L('अध्याय ' + cmd.ch + ' में ' + max + ' श्लोक हैं', 'Chapter ' + cmd.ch + ' has ' + max + ' verses'), L('1 से ' + max + ' के बीच कोई श्लोक बोलिए', 'Say a verse from 1 to ' + max), CHIPS(), 8000);
@@ -395,9 +397,9 @@ var VX = (function () {
         closeAll(); await openGita(cmd.ch); play(); return;
       }
       case 'book': {
-        var b = (window.STORIES || []).filter(function (x) { return x.id === cmd.id; })[0]; if (!b) return;
+        var b = (window.LIBRARY || []).filter(function (x) { return x.id === cmd.id; })[0]; if (!b) return;
         var bpos = store.get('pos.book:' + b.id, null);
-        return startOrResume(cmd, bpos, b.title, bpos && bpos.p > 1 && b.pg.length > 1 ? L('पेज ' + bpos.p, 'page ' + bpos.p) : '',
+        return startOrResume(cmd, bpos, b.title, bpos && bpos.p > 1 ? L('पेज ' + bpos.p, 'page ' + bpos.p) : '',
           function () { return openBook(b.id, 1); }, function () { return openBook(b.id); }, b.lang);
       }
       case 'story': {
@@ -430,7 +432,7 @@ var VX = (function () {
         show(L('अब मैं हिन्दी में बोलूँगा', 'I will speak English now'), '', null, 3000); await say(L('ठीक है, अब मैं हिन्दी में बोलूँगा।', 'Okay, I will speak English now.')); resumeIf(was); return;
       }
       case 'sotd': {
-        var sd = slokaOfDay();
+        var sd = await slokaOfDay();
         show(L('आज का श्लोक', 'Sloka of the day') + ' · ' + sd[0].n + '.' + sd[1][0], '', null, 3000);
         await say(L('आज का श्लोक: अध्याय ' + sd[0].n + ', श्लोक ' + sd[1][0], 'Sloka of the day: chapter ' + sd[0].n + ', verse ' + sd[1][0]));
         await gotoVerse(sd[0].n, sd[1][0]); return;
@@ -614,10 +616,10 @@ var VX = (function () {
     listenOnce(false);
   }
   var lpT = 0, lpDone = false;
-  vx.mic.addEventListener('pointerdown', function () { lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; primeBeep(); setHands(!S.handsFree); }, 700); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { vx.mic.addEventListener(ev, function () { clearTimeout(lpT); }); });
-  vx.mic.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  vx.mic.onclick = function (e) { if (lpDone) { lpDone = false; e.preventDefault(); return; } micPress(); };
+  mics.forEach(function (M) { M.addEventListener('pointerdown', function () { lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; primeBeep(); setHands(!S.handsFree); }, 700); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { M.addEventListener(ev, function () { clearTimeout(lpT); }); });
+  M.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  M.onclick = function (e) { if (lpDone) { lpDone = false; e.preventDefault(); return; } micPress(); }; });
   vx.close.onclick = function () { if (mode === 'once') stopOnce(); clearAwaiting(); pending = null; hide(); };
   window.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
@@ -646,7 +648,7 @@ var VX = (function () {
         var en = orig.get(n); n.nodeValue = EN() ? en : UI[en];
       }
     });
-    vx.mic.setAttribute('aria-label', L('बोलकर चलाएँ', 'Speak a command'));
+    mics.forEach(function (m) { m.setAttribute('aria-label', L('बोलकर चलाएँ', 'Speak a command')); });
     setArmed(mode === 'hands');
   }
   function settingsHTML() {

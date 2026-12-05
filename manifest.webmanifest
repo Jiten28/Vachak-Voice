@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Vachak Reader",
-  "short_name": "Vachak",
+  "name": "Vachak Voice",
+  "short_name": "Vachak Voice",
   "description": "Open a Hindi, Sanskrit or English PDF and listen to it in a natural voice. Works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#DCE8E8",
-  "theme_color": "#DCE8E8",
+  "background_color": "#FFF6EA",
+  "theme_color": "#8A2416",
   "lang": "en",
   "categories": ["books", "education", "productivity"],
   "icons": [

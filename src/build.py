@@ -7,6 +7,7 @@ BUILD=hashlib.sha256(b''.join(open(H+f,'rb').read() for f in ['app.src.html','gi
 legacy=open(H+'legacy.js',encoding='utf-8').read()
 gita=open(H+'gita.json',encoding='utf-8').read()
 stories=open(H+'stories.json',encoding='utf-8').read()
+voice=open(H+'voice.js',encoding='utf-8').read()
 pal_css=open(B+'palettes.css').read(); pal_json=open(B+'palettes.json').read()
 # ---------- data: split into small files that the app loads on demand ----------
 import shutil,hashlib
@@ -21,7 +22,7 @@ for b in story_data:
     assert re.fullmatch(r'[a-z0-9_-]+',b['id']),b['id']
     open(D+'story/%s.json'%b['id'],'w',encoding='utf-8').write(dump({'pg':b['pg']}))
 def fill(t,paths):
-    return (t.replace('/*__LEGACY__*/',legacy).replace('/*__GITA_INDEX__*/',gita_index).replace('/*__LIBRARY__*/',library).replace('/*__PALETTES__*/',pal_css)
+    return (t.replace('/*__LEGACY__*/',legacy).replace('/*__GITA_INDEX__*/',gita_index).replace('/*__LIBRARY__*/',library).replace('/*__VOICE__*/',voice).replace('/*__PALETTES__*/',pal_css)
              .replace('/*__PALJSON__*/',pal_json).replace('/*__PATHS__*/',json.dumps(paths)).replace('__BUILD__',BUILD))
 EARLY='''<script>try{var _p=JSON.parse(localStorage.getItem('vachak.palette')||'null')||'mayur',_m=JSON.parse(localStorage.getItem('vachak.mode')||'null')||'system',_d=_m==='dark'||(_m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches),_r=document.documentElement;_r.setAttribute('data-palette',_p);_r.setAttribute('data-theme',_d?'dark':'light')}catch(e){}
 (function(){var u=navigator.userAgent||'',p=navigator.platform||'',t=navigator.maxTouchPoints||0;window.__plat=function(o){if(o&&o!=='auto')return o;if(/iPhone|iPad|iPod/.test(u)||(p==='MacIntel'&&t>1))return'ios';if(/Android/.test(u))return'android';if(/Mac/.test(p))return'mac';if(/Win/.test(p))return'windows';return'desktop'};var o='auto';try{o=JSON.parse(localStorage.getItem('vachak.ui')||'"auto"')}catch(e){}document.documentElement.setAttribute('data-platform',window.__plat(o))})()</script>'''
@@ -31,7 +32,7 @@ head='''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vachak Reader</title>
+<title>Vachak Voice</title>
 <meta name="description" content="Open a Hindi, Sanskrit or English PDF and listen to it in a natural voice. Works offline.">
 <meta name="theme-color" content="#DCE8E8">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,7 +40,7 @@ head='''<!doctype html>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vachak">
+<meta name="apple-mobile-web-app-title" content="Vachak Voice">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 '''+EARLY+'''

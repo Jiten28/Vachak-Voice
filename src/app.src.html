@@ -348,9 +348,8 @@ body.dragging .sheet { outline: 2px dashed var(--accent); outline-offset: -8px; 
 @media (max-width: 860px) {
   .vbadge, .field { max-width: 100%; }
   .dock-row { flex-wrap: wrap; min-width: 0; }
-  :root[data-player="compact"] .dock { padding: 0 12px 6px; gap: 0; overflow: hidden; margin-bottom: 6px; }
-  :root[data-player="compact"] .seek { order: -1; height: 22px; margin: 0 -12px; width: calc(100% + 24px); }
-  :root[data-player="compact"] .seek { margin-top: -2px; margin-bottom: -6px; }
+  :root[data-player="compact"] .dock { padding: 2px 14px 8px; gap: 0; overflow: hidden; margin-bottom: 6px; }
+  :root[data-player="compact"] .seek { order: -1; height: 22px; margin: 6px 0 -2px; width: 100%; }
   :root[data-player="compact"] .dock-row { flex-wrap: nowrap; gap: 2px; align-items: center; }
   :root[data-player="compact"] .dock-row > .now { order: 0; flex: 1 1 0; min-width: 0; padding-right: 6px; }
   :root[data-player="compact"] .now .l1 { font-size: .92rem; }
@@ -361,7 +360,7 @@ body.dragging .sheet { outline: 2px dashed var(--accent); outline-offset: -8px; 
   :root[data-player="compact"] .play svg { width: 20px; height: 20px; }
   :root[data-player="android"] .play, :root[data-platform="android"][data-player="compact"] .play { width: 46px; height: 46px; border-radius: 16px; }
   :root[data-player="compact"] .tune-btn { order: 2; display: inline-grid; width: 38px; height: 38px; }
-  :root[data-player="compact"] .vbadge, :root[data-player="compact"] .field, :root[data-player="compact"] .toggle, :root[data-player="compact"] #voiceTip, :root[data-player="compact"] .bufbar { display: none; }
+  :root[data-player="compact"] .vbadge, :root[data-player="compact"] .dock .field, :root[data-player="compact"] .dock .toggle, :root[data-player="compact"] #voiceTip, :root[data-player="compact"] .bufbar { display: none; }
   :root[data-player="compact"] .stage { padding-bottom: 28px; }
   :root[data-player="full"] .tune-btn { display: none; }
   :root[data-player="full"] .dock-row > .now { flex: 1 1 100%; order: -1; min-width: 0; }
@@ -459,6 +458,50 @@ html, body { overscroll-behavior: none; }
 .sleepdot::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .pron { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .pron input, .pron-in { border: 1px solid var(--line); background: var(--sheet); border-radius: 10px; padding: 9px 10px; min-width: 0; }
+
+
+/* ---- soft fade where the text scrolls under the top bar and the player ---- */
+.stage { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 36px), transparent 100%); }
+/* ---- settings on phones: card groups, segments that fit, full-width pickers ---- */
+@media (max-width: 700px) {
+  .panel .group { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px; margin-top: 14px; gap: 14px; }
+  .panel .group h3 { font-size: .74rem; color: var(--accent-fg); }
+  .panel .seg { display: flex; width: 100%; flex-wrap: nowrap; }
+  .panel .seg button { flex: 1 1 0; min-width: 0; padding-inline: 4px; white-space: normal; line-height: 1.2; text-align: center; font-size: .84rem; }
+  .panel select, .panel .select { width: 100%; min-height: 46px; border-radius: 12px; padding: 8px 12px; font-size: 1rem; }
+  .panel .btn { min-height: 46px; border-radius: 14px; }
+  .panel .row { gap: 8px; }
+}
+/* ---------- voice commands ---------- */
+.mic.mic-home { position: fixed; z-index: 30; right: 22px; bottom: 96px; width: 60px; height: 60px; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+.mic.mic-home[hidden] { display: none; }
+.mic { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; flex: none; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,.22); transition: transform .1s; cursor: pointer; }
+.mic:active { transform: scale(.95); }
+.mic svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mic.on { background: #c0392b; color: #fff; }
+.mic.armed:not(.on) { box-shadow: 0 0 0 4px #2e8b57, 0 2px 6px rgba(0,0,0,.22); }
+.mic.on::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid #c0392b; animation: micpulse 1.2s ease-out infinite; }
+@keyframes micpulse { from { opacity: .9; transform: scale(.95); } to { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .mic.on::after { animation: none; } }
+@media (max-width: 700px) {
+  .mic { width: 52px; height: 52px; }
+  .mic svg { width: 24px; height: 24px; }
+  :root[data-player="compact"] .mic { width: 42px; height: 42px; margin-right: 2px; }
+  .mic.mic-home { right: 16px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  .vx { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); padding: 14px 44px 14px 14px; }
+  .vx-state { font-size: 1.2rem; }
+  .vx-heard { font-size: 1.05rem; }
+}
+@media (max-width: 440px) {
+  :root[data-player="compact"] #prevU, :root[data-player="compact"] #nextU { display: none; }
+}
+.vx { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); background: var(--panel); color: var(--ink); border: 2px solid var(--accent-fg); border-radius: 18px; padding: 16px 48px 16px 18px; box-shadow: var(--shadow); z-index: 60; display: grid; gap: 10px; }
+.vx-state { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+.vx-heard { font-family: var(--f-read); font-size: 1.15rem; color: var(--ink-2, var(--ink)); line-height: 1.45; }
+.vx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx-chip { min-height: 48px; font-size: 1.05rem; padding: 8px 16px; }
+.vx-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--ink-3); border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.vx-x svg { width: 20px; height: 20px; }
 /* ---------- home, shelves, splash ---------- */
 .home { position: fixed; inset: 0; z-index: 25; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
 .home[hidden] { display: none; }
@@ -595,6 +638,7 @@ html, body { overscroll-behavior: none; }
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17 7h3M4 17h3M11.5 17H20"/><circle cx="14.8" cy="7" r="2.2"/><circle cx="9.2" cy="17" r="2.2"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-mark" viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3.5 20 6.5l-3 3M20 6.5H9a5 5 0 0 0-5 5M7 20.5l-3-3 3-3M4 17.5h11a5 5 0 0 0 5-5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4.5M8 8l4-3.5L16 8M5.5 12.5V19h13v-6.5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
@@ -604,7 +648,7 @@ html, body { overscroll-behavior: none; }
 <div class="app" id="app">
   <aside class="rail" id="rail" aria-label="Library">
     <span class="grab" id="grabRail" aria-hidden="true"></span>
-    <h1 class="brand"><span class="brand-mark" lang="hi">वाचक</span><span class="brand-sub">Vachak</span></h1>
+    <h1 class="brand"><span class="brand-mark" lang="hi">वाचक</span><span class="brand-sub">Vachak Voice</span></h1>
     <div class="drop">
       <button class="btn primary" id="openBtn" type="button"><svg class="i"><use href="#i-file"/></svg>Open a PDF</button>
       <input id="fileInput" type="file" accept=".pdf,application/pdf" hidden>
@@ -677,6 +721,7 @@ html, body { overscroll-behavior: none; }
       <input class="seek" id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Reading position">
       <div class="bufbar" id="bufbar" hidden aria-hidden="true"><i></i></div>
       <div class="dock-row">
+        <button class="mic" id="micBtn" type="button" aria-label="बोलकर चलाएँ · Speak a command (M)" aria-pressed="false" title="बोलकर चलाएँ · Speak (M)"><svg><use href="#i-mic"/></svg></button>
         <div class="transport">
           <button class="icon-btn" id="prevU" type="button" aria-label="Previous sentence"><svg class="i"><use href="#i-prev"/></svg></button>
           <button class="play" id="playBtn" type="button" aria-label="Play" aria-pressed="false"><svg id="playIcon"><use href="#i-play"/></svg></button>
@@ -700,6 +745,7 @@ html, body { overscroll-behavior: none; }
 </div>
 
 <div class="home" id="home" hidden role="region" aria-label="Home"><div id="homeView"></div></div>
+<button class="mic mic-home" id="micHome" type="button" hidden aria-label="बोलकर चलाएँ · Speak a command" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg></button>
 <div class="gs" id="gs" hidden role="dialog" aria-label="Search"><div class="gs-in"><div class="gs-bar"><button class="ib" type="button" data-gs="close" aria-label="Close search"><svg aria-hidden="true"><use href="#i-left"/></svg></button><div class="gs-field"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="gsQ" placeholder="Search Gita, stories, prayers…" aria-label="Search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-controls="gsOut" aria-expanded="true" lang="hi"></div></div><div class="h-quick" id="gsChips"></div><div class="gs-out" id="gsOut" role="listbox" aria-live="polite"></div></div></div>
 <div class="shov" id="shOv" hidden role="dialog" aria-label="Share this line as a picture"><div class="shbox"><canvas id="shCv" width="1080" height="1350" aria-label="Preview of the picture"></canvas><div class="h-quick" id="shChips"></div><div class="btn-row"><button type="button" class="btn primary" id="shGo">Share</button><button type="button" class="btn" id="shSave">Save picture</button><button type="button" class="btn quiet" id="shClose">Close</button></div></div></div>
 <div class="asheet" id="asheet" hidden><div class="as-card" role="dialog" aria-modal="true" aria-labelledby="asTitle"><b id="asTitle"></b><div id="asBtns" style="display:grid;gap:8px"></div></div></div>
@@ -716,6 +762,12 @@ html, body { overscroll-behavior: none; }
   <header><h2 id="panelTitle">Voice and reading</h2><button class="icon-btn" id="panelClose" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
   <div class="body" id="panelBody"></div>
 </aside>
+<div class="vx" id="vx" hidden role="status" aria-live="polite">
+  <div class="vx-state" id="vxState"></div>
+  <div class="vx-heard" id="vxHeard" lang="hi"></div>
+  <div class="vx-chips" id="vxChips"></div>
+  <button class="vx-x" id="vxClose" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -743,7 +795,8 @@ var S = {
   rate: store.get('rate', 0.9), gap: store.get('gap', 350), lang: store.get('lang', 'auto'), repair: store.get('repair', 'auto'),
   font: store.get('font', 1.4), mode: store.get('mode', 'system'), palette: store.get('palette', 'mayur'), engine: store.get('engine', null),
   ui: store.get('ui', 'auto'), player: store.get('player', 'compact'), rail: store.get('rail', 'open'), pVoiceHi: store.get('pVoiceHi', ''), pVoiceEn: store.get('pVoiceEn', ''),
-  voiceHi: store.get('voiceHi', ''), voiceEn: store.get('voiceEn', ''), auto: store.get('auto', true), lock: store.get('lock', false), after: store.get('after', 'ask'), rep: store.get('rep', '1'), echo: store.get('echo', false) === true, autoRemove: store.get('autoRemove', true) !== false
+  voiceHi: store.get('voiceHi', ''), voiceEn: store.get('voiceEn', ''), auto: store.get('auto', true), lock: store.get('lock', false), after: store.get('after', 'ask'), rep: store.get('rep', '1'), echo: store.get('echo', false) === true, autoRemove: store.get('autoRemove', true) !== false,
+  appLang: store.get('appLang', 'hi'), handsFree: store.get('handsFree', false)
 };
 if (['ask', 'auto', 'stop'].indexOf(S.after) < 0) S.after = 'ask';
 if (['1', '2', '3', '5', 'loop'].indexOf(String(S.rep)) < 0) S.rep = '1'; S.rep = String(S.rep);
@@ -1120,7 +1173,7 @@ function updateNow() {
   if (DOC && 'mediaSession' in navigator && window.MediaMetadata && P._mk !== DOC.title + P.page) { P._mk = DOC.title + P.page; try { navigator.mediaSession.metadata = new MediaMetadata({ title: DOC.title, artist: unitLabel + ' ' + P.page + ' of ' + n, album: 'Vachak', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {} }
   var u = m && m.units[P.idx];
   setMq(el.nowSub, statusMsg ? statusMsg : DOC ? unitLabel + ' ' + fmt(P.page) + ' of ' + fmt(n) + (m && m.units.length ? ' · line ' + Math.min(P.idx + 1, m.units.length) + ' of ' + m.units.length : '') : '');
-  document.title = 'Vachak Reader';
+  document.title = 'Vachak Voice';
   Array.prototype.forEach.call(el.toc.querySelectorAll('button[data-p]'), function (b) { b.setAttribute('aria-current', DOC && (DOC.kind === 'gita' || DOC.kind === 'book') && +b.dataset.p === P.page ? 'true' : 'false'); });
 }
 
@@ -1716,7 +1769,7 @@ function buildSettings() {
   el.panelTitle.textContent = 'Voice and reading';
   var eng = S.engine || 'browser', hasHi = voiceList('hi').length > 0;
   var srcOpts = [['browser', 'This device']]; if (PATHS.pack) srcOpts.push(['pack', 'Natural pack']);
-  var h = '';
+  var h = VX.settingsHTML();
   if (PATHS.pack && eng === 'browser' && voiceIsBasic()) h += '<div class="group"><div class="card"><div class="row"><b>Your device voice is basic.</b><span class="hint">Choose <b>Natural pack</b> below for a human-sounding neural voice that runs on your device and works offline. In Microsoft Edge you can also pick an “Online (Natural)” device voice.</span></div></div></div>';
   h += '<div class="group"><h3>Voice</h3>' +
     '<div class="row"><span class="lab">Voice source</span>' + seg('segEngine', srcOpts, eng) + '</div>' +
@@ -1753,8 +1806,9 @@ function buildSettings() {
   h += '<div class="group"><h3>Learn by repeating</h3><span class="hint">Good for memorising a verse or a prayer. Each line is read again, or paused so you can say it aloud. You can also change this with the Repeat button in the player.</span>' + seg('segRep2', [['1', 'Off'], ['2', '×2'], ['3', '×3'], ['5', '×5'], ['loop', 'Loop']], S.rep) + '<label class="toggle"><input type="checkbox" id="echo2"' + (S.echo ? ' checked' : '') + '>Leave a pause for me to say it</label></div>';
   h += '<div class="group"><h3>Backup</h3><span class="hint">Save your bookmarks, highlights, progress, reading stats and pronunciation fixes to a file, and bring them back on another phone or after clearing the browser. PDFs themselves are not included; add them again.</span><div class="btn-row"><button type="button" class="btn" id="bkSave">Save a backup file</button><button type="button" class="btn" id="bkLoad">Restore from a backup</button></div><input type="file" id="bkFile" accept="application/json,.json" hidden></div>';
   h += '<div class="group"><h3>Storage and data</h3><div class="row hint" id="stoInfo">Checking…</div><div class="btn-row"><button type="button" class="btn" id="clrData">Clear bookmarks, stats and history</button></div></div>';
-  h += '<div class="group"><h3>Shortcuts</h3><div class="row hint">Space play or pause · ← → previous or next line · PageUp PageDown change page · [ ] speed · B bookmark · H highlight</div></div>';
+  h += '<div class="group"><h3>Shortcuts</h3><div class="row hint">M speak a command · Space play or pause · ← → previous or next line · PageUp PageDown change page · [ ] speed · B bookmark · H highlight</div></div>';
   el.panelBody.innerHTML = h;
+  VX.bindSettings();
   function showEng() { S.engine = S.engine || 'browser'; $('#engBrowser').style.display = S.engine === 'browser' ? '' : 'none'; $('#engPack').style.display = S.engine === 'pack' ? '' : 'none'; if (S.engine === 'pack') initPackUI(); }
   showEng();
   function bindSeg(id, key, cb) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; save(key); Array.prototype.forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); }); if (cb) cb(); }); }
@@ -1973,7 +2027,7 @@ var LEN = { hi: 'Hindi', en: 'English', bn: 'Bengali', sa: 'Sanskrit', te: 'Telu
 function icon(id) { return '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; }
 function hHead(o) {
   var left = o.back ? '<button class="ib" type="button" data-act="back" aria-label="Back">' + icon('i-left') + '</button>' : '';
-  var mid = o.brand ? '<div class="h-brand"><span class="m" lang="hi">वाचक</span><span class="n">Vachak</span></div>'
+  var mid = o.brand ? '<div class="h-brand"><span class="m" lang="hi">वाचक</span><span class="n">Vachak Voice</span></div>'
     : '<div class="h-title"><b' + (o.lang ? ' lang="' + o.lang + '"' : '') + '>' + esc(o.title) + '</b><small>' + esc(o.sub || '') + '</small></div>';
   var right = '<button class="ib" type="button" data-act="gsearch" aria-label="Search">' + icon('i-search') + '</button>' + (DOC ? '<button class="ib" type="button" data-act="reader" aria-label="Back to the reader">' + icon('i-book') + '</button>' : '') + '<button class="ib" type="button" data-act="settings" aria-label="Settings">' + icon('i-gear') + '</button>';
   return '<div class="h-head">' + left + mid + right + '</div>';
@@ -2389,7 +2443,7 @@ window.addEventListener('beforeunload', savePos);
 window.addEventListener('resize', (function () { var t; return function () { clearTimeout(t); t = setTimeout(function () { if (P.view === 'page') renderPageView(); }, 250); }; })());
 if ('mediaSession' in navigator) {
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Vachak Reader', artist: 'Reading aloud' });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Vachak Voice', artist: 'Reading aloud' });
     navigator.mediaSession.setActionHandler('play', play); navigator.mediaSession.setActionHandler('pause', pause);
     navigator.mediaSession.setActionHandler('previoustrack', function () { step(-1); }); navigator.mediaSession.setActionHandler('nexttrack', function () { step(1); });
   } catch (e) {}
@@ -2851,6 +2905,8 @@ async function gotoVerse(ch, no) {
   if (idx >= 0) { P.idx = idx; markCurrent(); }
   closeRail(); play();
 }
+
+/*__VOICE__*/
 
 /* ---------- boot ---------- */
 applyPlatform(); applyPlayer(); applyTheme(); applyFont(); syncRate();
